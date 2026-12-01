@@ -1,3 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Camada de domínio: sem dependências externas. -->
+  <!-- Camada de domínio: depende apenas dos blocos de construção de domínio (sem pacotes externos). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Domain\CashFlow.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
 </Project>

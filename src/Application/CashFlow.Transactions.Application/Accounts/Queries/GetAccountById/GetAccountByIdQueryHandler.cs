@@ -1,7 +1,7 @@
-using CashFlow.Transactions.Application.Abstractions.Messaging;
+using CashFlow.BuildingBlocks.Application.Messaging;
+using CashFlow.BuildingBlocks.Domain;
+using CashFlow.Transactions.Application.Accounts.Services;
 using CashFlow.Transactions.Application.Contracts.Accounts;
-using CashFlow.Transactions.Domain.Helpers;
-using CashFlow.Transactions.Domain.Interfaces.Service;
 
 namespace CashFlow.Transactions.Application.Accounts.Queries.GetAccountById;
 
@@ -18,8 +18,6 @@ public sealed class GetAccountByIdQueryHandler : IQueryHandler<GetAccountByIdQue
     {
         var result = await _service.GetByIdAsync(query.AccountId, cancellationToken);
 
-        return result.IsFailure
-            ? result.Error!
-            : AccountResponse.From(result.Value.Account, result.Value.HolderDocument);
+        return result.IsFailure ? result.Error! : AccountResponse.From(result.Value);
     }
 }

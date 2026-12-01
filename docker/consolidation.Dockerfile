@@ -6,12 +6,21 @@ ARG DOTNET_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}-alpine AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+# Projetos (csproj + lock) primeiro: o restore fica em camada própria e só é refeito se as dependências mudarem.
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/CashFlow.BuildingBlocks.Domain.csproj src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/packages.lock.json src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Application/CashFlow.BuildingBlocks.Application.csproj src/BuildingBlocks/CashFlow.BuildingBlocks.Application/packages.lock.json src/BuildingBlocks/CashFlow.BuildingBlocks.Application/
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/CashFlow.BuildingBlocks.Infrastructure.csproj src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/packages.lock.json src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/
+COPY src/BuildingBlocks/CashFlow.ServiceDefaults/CashFlow.ServiceDefaults.csproj src/BuildingBlocks/CashFlow.ServiceDefaults/packages.lock.json src/BuildingBlocks/CashFlow.ServiceDefaults/
 COPY src/Domain/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj src/Domain/CashFlow.Consolidation.Domain/packages.lock.json src/Domain/CashFlow.Consolidation.Domain/
 COPY src/Application/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj src/Application/CashFlow.Consolidation.Application/packages.lock.json src/Application/CashFlow.Consolidation.Application/
 COPY src/Infrastructure/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj src/Infrastructure/CashFlow.Consolidation.Infrastructure/packages.lock.json src/Infrastructure/CashFlow.Consolidation.Infrastructure/
 COPY src/API/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj src/API/CashFlow.Consolidation.Api/packages.lock.json src/API/CashFlow.Consolidation.Api/
-# Restore em camada própria (cache) e em modo travado: falha se o lock divergir.
+# Restore em modo travado: falha se o lock divergir.
 RUN dotnet restore src/API/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj --locked-mode
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/ src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Application/ src/BuildingBlocks/CashFlow.BuildingBlocks.Application/
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/ src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/
+COPY src/BuildingBlocks/CashFlow.ServiceDefaults/ src/BuildingBlocks/CashFlow.ServiceDefaults/
 COPY src/Domain/CashFlow.Consolidation.Domain/ src/Domain/CashFlow.Consolidation.Domain/
 COPY src/Application/CashFlow.Consolidation.Application/ src/Application/CashFlow.Consolidation.Application/
 COPY src/Infrastructure/CashFlow.Consolidation.Infrastructure/ src/Infrastructure/CashFlow.Consolidation.Infrastructure/

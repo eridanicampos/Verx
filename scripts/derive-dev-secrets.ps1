@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   Deriva secrets/dev a partir de secrets/ trocando os hosts do Docker (postgres, rabbitmq) por localhost.
-  Usado pelos perfis de launchSettings para debugar as APIs no Visual Studio com a infra no Docker.
+  Usado pelos perfis de launchSettings para debugar as APIs e os workers no Visual Studio com a infra no Docker.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\derive-dev-secrets.ps1
 #>
@@ -18,7 +18,7 @@ if (-not (Test-Path (Join-Path $src 'identity'))) {
 }
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-foreach ($svc in 'identity', 'transactions', 'consolidation') {
+foreach ($svc in 'identity', 'transactions', 'transactions-worker', 'consolidation', 'consolidation-worker') {
     New-Item -ItemType Directory -Path (Join-Path $out $svc) | Out-Null
     Get-ChildItem (Join-Path $src $svc) -File | ForEach-Object {
         $value = [System.IO.File]::ReadAllText($_.FullName)

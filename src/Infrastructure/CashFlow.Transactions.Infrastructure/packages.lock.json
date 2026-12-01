@@ -68,16 +68,37 @@
         "resolved": "10.0.3",
         "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w=="
       },
-      "cashflow.transactions.application": {
+      "cashflow.buildingblocks.application": {
         "type": "Project",
         "dependencies": {
-          "CashFlow.Transactions.Domain": "[1.0.0, )",
+          "CashFlow.BuildingBlocks.Domain": "[1.0.0, )",
           "FluentValidation": "[12.2.0, )",
           "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )"
         }
       },
-      "cashflow.transactions.domain": {
+      "cashflow.buildingblocks.domain": {
         "type": "Project"
+      },
+      "cashflow.buildingblocks.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "[10.0.14, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, )",
+          "RabbitMQ.Client": "[7.2.2, )"
+        }
+      },
+      "cashflow.transactions.application": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Application": "[1.0.0, )",
+          "CashFlow.Transactions.Domain": "[1.0.0, )"
+        }
+      },
+      "cashflow.transactions.domain": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Domain": "[1.0.0, )"
+        }
       },
       "FluentValidation": {
         "type": "CentralTransitive",

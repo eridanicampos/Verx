@@ -9,10 +9,10 @@ public static class BrokerTestExtensions
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static async Task PublishAsync(this ConsolidationApiFactory factory, string type, object payload, Guid? messageId = null) =>
+    public static async Task PublishAsync(this ConsolidationWorkerFactory factory, string type, object payload, Guid? messageId = null) =>
         await factory.PublishRawAsync(type, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, Json)), messageId);
 
-    public static async Task PublishRawAsync(this ConsolidationApiFactory factory, string type, byte[] body, Guid? messageId = null)
+    public static async Task PublishRawAsync(this ConsolidationWorkerFactory factory, string type, byte[] body, Guid? messageId = null)
     {
         var conn = await factory.Broker.GetAsync(CancellationToken.None);
         await using var channel = await conn.CreateChannelAsync(new CreateChannelOptions(true, true));
@@ -26,7 +26,7 @@ public static class BrokerTestExtensions
         await channel.BasicPublishAsync(factory.Exchange, type, mandatory: true, props, body);
     }
 
-    public static async Task<BasicGetResult?> WaitForDeadLetterAsync(this ConsolidationApiFactory factory, TimeSpan timeout)
+    public static async Task<BasicGetResult?> WaitForDeadLetterAsync(this ConsolidationWorkerFactory factory, TimeSpan timeout)
     {
         var conn = await factory.Broker.GetAsync(CancellationToken.None);
         await using var channel = await conn.CreateChannelAsync();

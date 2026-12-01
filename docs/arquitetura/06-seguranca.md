@@ -20,7 +20,7 @@
 
 - `appsettings.json` não contém nenhuma senha/chave; serviços **falham na subida** se um segredo obrigatório faltar (fail fast).
 - Usuários de banco distintos por serviço (menor privilégio); o usuário administrador só é usado pelo job de bootstrap.
-- RabbitMQ: usuário `guest` não é usado; credenciais via arquivo de configuração montado como segredo.
+- RabbitMQ: usuário `guest` não é usado; credenciais via arquivo de configuração montado como segredo. Só os workers recebem a credencial do broker; as APIs não têm acesso a ele ([ADR-0021](../adr/0021-workers-em-processos-separados.md)).
 
 ## 6.3 Autenticação e persistência de sessão
 Detalhado no [ADR-0005](../adr/0005-autenticacao-jwt-rs256-e-refresh-token.md):
@@ -43,7 +43,7 @@ Camadas descritas no [ADR-0014](../adr/0014-api-gateway-e-protecao-de-borda.md):
 
 ## 6.6 Segurança de aplicação e supply chain
 - Cabeçalhos: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP restritiva na UI, HSTS no gateway sob HTTPS; banner `Server` removido.
-- Validação de entrada em todos os comandos (FluentValidation) e limites de tamanho.
+- Validação de entrada em todos os comandos: as regras vivem nos Value Objects do domínio e os validadores FluentValidation delegam a eles ([ADR-0019](../adr/0019-ddd-tatico.md)); limite de tamanho de corpo por serviço no Kestrel.
 - Containers não-root, filesystem somente leitura, `cap_drop: ALL`.
 - Dependências: versões fixadas + lock files; **NuGetAudit (inclui transitivas, também nos projetos de teste)** quebra o build em CVE; `dotnet list package --vulnerable --include-transitive` no CI; scan Trivy das imagens; verificação de licenças.
 

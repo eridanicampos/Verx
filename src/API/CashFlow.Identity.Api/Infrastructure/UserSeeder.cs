@@ -4,19 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Identity.Api.Infrastructure;
 
-public sealed class SeedUserOptions
-{
-    public string Username { get; set; } = string.Empty;
-
-    public string Role { get; set; } = string.Empty;
-
-    public string Password { get; set; } = string.Empty;
-}
-
 internal static class UserSeeder
 {
-    public const int MinPasswordLength = 12;
-
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, CancellationToken ct)
     {
         var seeds = configuration.GetSection("Identity:SeedUsers").Get<List<SeedUserOptions>>() ?? [];
@@ -37,12 +26,12 @@ internal static class UserSeeder
                 throw new InvalidOperationException($"Papel inválido para seed '{seed.Username}': {seed.Role}.");
             }
 
-            if (seed.Password.Length < MinPasswordLength)
+            if (!PasswordPolicy.IsStrongEnough(seed.Password))
             {
-                throw new InvalidOperationException($"Senha do usuário seed '{seed.Username}' ausente ou com menos de {MinPasswordLength} caracteres.");
+                throw new InvalidOperationException($"Senha do usuário seed '{seed.Username}' ausente ou com menos de {PasswordPolicy.MinLength} caracteres.");
             }
 
-            var username = seed.Username.Trim().ToLowerInvariant();
+            var username = User.NormalizeUsername(seed.Username);
             if (await db.Users.AnyAsync(u => u.Username == username, ct))
             {
                 continue;

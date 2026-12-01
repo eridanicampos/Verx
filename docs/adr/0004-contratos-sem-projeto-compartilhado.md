@@ -5,7 +5,7 @@ date: 2026-10-29
 
 # ADR-0004 — Contratos de eventos sem projeto compartilhado
 
-- **Status:** Aceito (substitui a abordagem com `CashFlow.Shared`)
+- **Status:** Aceito, **revisado parcialmente pelo [ADR-0017](0017-chassi-tecnico-compartilhado.md)** em 2026-11-25. Continua valendo tudo o que trata de **contratos de eventos** (sem tipo compartilhado entre produtor e consumidor). Deixou de valer a proibição de qualquer projeto compartilhado: o código técnico transversal passou a ficar em um chassi (`src/BuildingBlocks`). O texto abaixo é o original.
 - **Data:** 2026-10-29
 
 ## Contexto
@@ -19,7 +19,7 @@ Uma versão anterior da solução usava um projeto `CashFlow.Shared` referenciad
   - Produtor: `ProducerContractTests` — o JSON serializado tem exatamente os campos do exemplo.
   - Consumidor: `ConsumerContractTests` — o exemplo é desserializado e aceito pelas regras de validação.
 - Versionamento no nome do evento (`.v1`). Mudança incompatível = novo evento `.v2` publicado em paralelo até migração do consumidor.
-- Pequenas duplicações (ex.: `Result`, `SnakeCaseNamingExtensions`, conexão RabbitMQ) são **aceitas deliberadamente**: o custo de duplicar ~100 linhas é menor que o de acoplar ciclos de release.
+- Pequenas duplicações (ex.: `Result`, `SnakeCaseNamingExtensions`, conexão RabbitMQ) são **aceitas deliberadamente**: o custo de duplicar ~100 linhas é menor que o de acoplar ciclos de release. *(Revisado: a duplicação passou muito de 100 linhas e esses tipos foram para o chassi técnico; ver [ADR-0017](0017-chassi-tecnico-compartilhado.md).)*
 
 ## Alternativas consideradas
 - **Pacote NuGet de contratos versionado:** melhor que referência de projeto, mas ainda propaga dependência binária e tende a virar "Shared" de novo. Pode ser reavaliado se surgirem muitos consumidores (gerar a partir do AsyncAPI).
@@ -28,4 +28,4 @@ Uma versão anterior da solução usava um projeto `CashFlow.Shared` referenciad
 ## Consequências
 - ➕ Deploy independente real; times podem evoluir em ritmos diferentes.
 - ➕ Quebra de contrato é detectada no CI antes do deploy.
-- ➖ Duplicação controlada de código utilitário.
+- ➖ Duplicação controlada de código utilitário. *(Revisado pelo ADR-0017.)*

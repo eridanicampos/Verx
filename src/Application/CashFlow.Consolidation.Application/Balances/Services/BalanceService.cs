@@ -1,16 +1,12 @@
-using CashFlow.Consolidation.Domain.Errors;
-using CashFlow.Consolidation.Domain.Helpers;
-using CashFlow.Consolidation.Domain.Interfaces.Common;
-using CashFlow.Consolidation.Domain.Interfaces.Service;
-using CashFlow.Consolidation.Domain.Models;
-using CashFlow.Consolidation.Domain.Utils;
+using CashFlow.BuildingBlocks.Application.Pagination;
+using CashFlow.BuildingBlocks.Domain;
+using CashFlow.Consolidation.Domain.Balances;
+using CashFlow.Consolidation.Domain.Shared;
 
 namespace CashFlow.Consolidation.Application.Balances.Services;
 
 public sealed class BalanceService : IBalanceService
 {
-    public const int MaxRangeDays = 366;
-
     private readonly IUnitOfWork _uow;
     private readonly TimeProvider _clock;
 
@@ -31,26 +27,27 @@ public sealed class BalanceService : IBalanceService
         var instant = (at ?? _clock.GetUtcNow()).ToUniversalTime();
         var day = BusinessCalendar.DateOf(instant);
 
-        var before = await _uow.BalanceReadRepository.SumDailyBeforeAsync(accountId, day, cancellationToken);
+        var closedDays = await _uow.BalanceReadRepository.SumDailyBeforeAsync(accountId, day, cancellationToken);
         var sameDay = await _uow.BalanceReadRepository.SumEntriesOfDayUntilAsync(accountId, day, instant, cancellationToken);
 
-        return new AccountBalance(
-            accountId,
-            instant,
-            before.Credits + sameDay.Credits,
-            before.Debits + sameDay.Debits,
-            account.LastEntryAt);
+        return AccountBalance.Of(accountId, instant, closedDays, sameDay, account.LastEntryAt);
     }
 
-    public async Task<Result<IReadOnlyList<DailyBalanceStatement>>> GetDailyBalancesAsync(
+    public async Task<Result<PagedResult<DailyBalanceStatement>>> GetDailyBalancesAsync(
         Guid accountId,
-        DateOnly from,
-        DateOnly to,
+        DateRange range,
+        PageRequest page,
         CancellationToken cancellationToken)
     {
-        if (from > to || to.DayNumber - from.DayNumber > MaxRangeDays)
+        DateOnly? after = null;
+        if (page.Cursor is not null)
         {
-            return BalanceErrors.InvalidRange;
+            if (!PageCursor.TryDecode(page.Cursor, out DateOnly lastDate) || !range.Contains(lastDate))
+            {
+                return PaginationErrors.InvalidCursor;
+            }
+
+            after = lastDate;
         }
 
         if (await _uow.BalanceReadRepository.GetAccountAsync(accountId, cancellationToken) is null)
@@ -58,17 +55,18 @@ public sealed class BalanceService : IBalanceService
             return BalanceErrors.AccountNotFound;
         }
 
-        var opening = await _uow.BalanceReadRepository.SumDailyBeforeAsync(accountId, from, cancellationToken);
-        var running = opening.Credits - opening.Debits;
-        var days = await _uow.BalanceReadRepository.ListDailyAsync(accountId, from, to, cancellationToken);
-
-        var report = new List<DailyBalanceStatement>(days.Count);
-        foreach (var day in days.OrderBy(d => d.Date))
+        var fetched = await _uow.BalanceReadRepository.ListDailyAsync(accountId, range, after, page.PageSize + 1, cancellationToken);
+        var days = PagedResult.FromOverfetch(fetched, page.PageSize, d => PageCursor.Encode(d.Date));
+        if (days.Items.Count == 0)
         {
-            running += day.Net;
-            report.Add(new DailyBalanceStatement(day, running));
+            return new PagedResult<DailyBalanceStatement>([], page.PageSize, null);
         }
 
-        return report;
+        // O saldo de abertura da página soma tudo o que veio antes do seu primeiro dia, de modo que
+        // o saldo de fechamento é o mesmo em qualquer página.
+        var opening = await _uow.BalanceReadRepository.SumDailyBeforeAsync(accountId, days.Items[0].Date, cancellationToken);
+        var statements = DailyBalanceStatement.Accumulate(opening, days.Items);
+
+        return new PagedResult<DailyBalanceStatement>(statements, days.PageSize, days.NextCursor);
     }
 }

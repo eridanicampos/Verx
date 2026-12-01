@@ -1,0 +1,71 @@
+{
+  "tool": "k6",
+  "startedAt": "2026-11-25T20:39:46.671Z",
+  "scenario": "mixed",
+  "baseUrl": "http://gateway:8080",
+  "durationSeconds": 60,
+  "warmupSeconds": 5,
+  "accounts": 20,
+  "maxErrorRate": 0.05,
+  "p95Ms": 500,
+  "operations": [
+    {
+      "label": "GET /balance (consolidado)",
+      "total": 3001,
+      "rps": 50.016666666666666,
+      "failed": 0,
+      "errorRate": 0,
+      "dropped": 0,
+      "loss": 0,
+      "p50": 6.682028,
+      "p95": 15.131691,
+      "p99": 23.780512,
+      "max": 73.982868,
+      "statuses": {
+        "200": 3001
+      },
+      "errorRateOk": true,
+      "lossOk": true,
+      "p95Ok": true,
+      "targetRps": 50
+    },
+    {
+      "label": "POST /transactions",
+      "total": 1201,
+      "rps": 20.016666666666666,
+      "failed": 0,
+      "errorRate": 0,
+      "dropped": 0,
+      "loss": 0,
+      "p50": 9.568214,
+      "p95": 96.955613,
+      "p99": 178.39164,
+      "max": 445.193754,
+      "statuses": {
+        "201": 1201
+      },
+      "errorRateOk": true,
+      "lossOk": true,
+      "p95Ok": true,
+      "targetRps": 20
+    }
+  ],
+  "consistency": {
+    "applicable": true,
+    "ok": true,
+    "text": "OK — consolidado igual ao saldo transacional e ao extrato nas 20 contas em 1.4s; 1201 lançamentos confirmados (201) = 1201 no extrato, sem duplicidade",
+    "accounts": 20,
+    "divergentAccounts": 0,
+    "duplicatedTransactions": 0,
+    "convergenceSeconds": 1.353,
+    "acknowledgedWrites": 1201,
+    "listedTransactions": 1201,
+    "acknowledgedAmount": 30601,
+    "listedAmount": 30601,
+    "ambiguousWrites": 0
+  },
+  "failedThresholds": [],
+  "tokenRenewals": 0,
+  "tokenRenewalFailures": 0,
+  "approved": true
+}

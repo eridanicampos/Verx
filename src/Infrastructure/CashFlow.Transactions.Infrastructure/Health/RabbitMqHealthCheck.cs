@@ -1,4 +1,4 @@
-using CashFlow.Transactions.Infrastructure.Messaging;
+using CashFlow.BuildingBlocks.Infrastructure.Messaging;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace CashFlow.Transactions.Infrastructure.Health;

@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "CashFlow.Transactions.Worker": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5011",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SecretsPath": "../../../secrets/dev/transactions-worker"
+      }
+    }
+  }
+}

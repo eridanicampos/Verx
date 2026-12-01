@@ -1,3 +1,4 @@
+using CashFlow.BuildingBlocks.Infrastructure.Persistence;
 using CashFlow.Identity.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 

@@ -9,9 +9,9 @@
 | Somente licenças permissivas | `scripts/check-licenses.py` (falha o job) | CI `licenses` |
 | Versões fixadas e reprodutíveis | CPM + `packages.lock.json` + `--locked-mode` | Build, Docker, CI |
 | Contratos de eventos compatíveis | Testes de contrato produtor/consumidor | CI |
-| Requisito de volumetria | `CashFlow.LoadTest` com limites | CI `containers-e2e` |
+| Requisito de volumetria | k6 ([`tests/load`](../../tests/load/README.md)) com thresholds de erro, p95 e perda, mais verificação de consistência | CI `containers-e2e` |
 | IaC válido e formatado | `terraform fmt -check` + `validate` | CI `terraform` |
-| Sem acoplamento de compilação entre serviços | Não existe projeto compartilhado; Domain sem dependências | Revisão + estrutura |
+| Sem acoplamento de negócio entre serviços | Serviços não se referenciam; o chassi (`src/BuildingBlocks`) só tem código técnico ([ADR-0017](../adr/0017-chassi-tecnico-compartilhado.md)); contratos de eventos separados por serviço, com testes de contrato | Revisão + estrutura (não há teste de arquitetura automatizado) |
 | Decisões registradas | ADR no mesmo PR da mudança | Revisão de código |
 
 ## 9.2 Gestão de mudanças de arquitetura

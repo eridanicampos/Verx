@@ -58,7 +58,7 @@ function New-RsaPkcs8Pem {
 }
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-'infra', 'transactions', 'consolidation', 'identity' | ForEach-Object { New-Item -ItemType Directory -Path (Join-Path $out $_) | Out-Null }
+'infra', 'transactions', 'transactions-worker', 'consolidation', 'consolidation-worker', 'identity' | ForEach-Object { New-Item -ItemType Directory -Path (Join-Path $out $_) | Out-Null }
 
 $pgAdmin = New-Password; $pgTx = New-Password; $pgCo = New-Password; $pgId = New-Password
 $mqPass = New-Password
@@ -72,14 +72,20 @@ Write-Secret "$out/infra/pg_identity_password" $pgId
 Write-Secret "$out/infra/rabbitmq.conf" "default_user = cashflow`ndefault_pass = $mqPass`nloopback_users = none`n"
 
 Write-Secret "$out/transactions/ConnectionStrings__Transactions" "Host=$DbHost;Port=5432;Database=cashflow_transactions;Username=svc_transactions;Password=$pgTx;Maximum Pool Size=60"
-Write-Secret "$out/transactions/RabbitMq__Password" $mqPass
-Write-Secret "$out/transactions/RabbitMq__HostName" $MqHost
 Write-Secret "$out/transactions/Pii__EncryptionKeys__k1" (New-Key32)
 Write-Secret "$out/transactions/Pii__BlindIndexKey" (New-Key32)
 
+# Worker do outbox: banco e broker. Não usa as chaves de PII.
+Write-Secret "$out/transactions-worker/ConnectionStrings__Transactions" "Host=$DbHost;Port=5432;Database=cashflow_transactions;Username=svc_transactions;Password=$pgTx;Maximum Pool Size=20"
+Write-Secret "$out/transactions-worker/RabbitMq__Password" $mqPass
+Write-Secret "$out/transactions-worker/RabbitMq__HostName" $MqHost
+
 Write-Secret "$out/consolidation/ConnectionStrings__Consolidation" "Host=$DbHost;Port=5432;Database=cashflow_consolidation;Username=svc_consolidation;Password=$pgCo;Maximum Pool Size=60"
-Write-Secret "$out/consolidation/RabbitMq__Password" $mqPass
-Write-Secret "$out/consolidation/RabbitMq__HostName" $MqHost
+
+# Worker consumidor: banco e broker.
+Write-Secret "$out/consolidation-worker/ConnectionStrings__Consolidation" "Host=$DbHost;Port=5432;Database=cashflow_consolidation;Username=svc_consolidation;Password=$pgCo;Maximum Pool Size=40"
+Write-Secret "$out/consolidation-worker/RabbitMq__Password" $mqPass
+Write-Secret "$out/consolidation-worker/RabbitMq__HostName" $MqHost
 
 Write-Secret "$out/identity/ConnectionStrings__Identity" "Host=$DbHost;Port=5432;Database=cashflow_identity;Username=svc_identity;Password=$pgId"
 Write-Secret "$out/identity/Jwt__SigningKeyPem" (New-RsaPkcs8Pem)

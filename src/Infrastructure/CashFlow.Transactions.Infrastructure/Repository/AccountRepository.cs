@@ -1,7 +1,4 @@
-using CashFlow.Transactions.Domain.Enums;
-using CashFlow.Transactions.Domain.Errors;
-using CashFlow.Transactions.Domain.Interfaces.Repository;
-using CashFlow.Transactions.Domain.Models;
+using CashFlow.Transactions.Domain.Accounts;
 using CashFlow.Transactions.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 

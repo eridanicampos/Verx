@@ -5,6 +5,8 @@
       { "Path": "src\\API\\CashFlow.Identity.Api\\CashFlow.Identity.Api.csproj", "Action": "Start" },
       { "Path": "src\\API\\CashFlow.Transactions.Api\\CashFlow.Transactions.Api.csproj", "Action": "Start" },
       { "Path": "src\\API\\CashFlow.Consolidation.Api\\CashFlow.Consolidation.Api.csproj", "Action": "Start" },
+      { "Path": "src\\Workers\\CashFlow.Transactions.Worker\\CashFlow.Transactions.Worker.csproj", "Action": "Start" },
+      { "Path": "src\\Workers\\CashFlow.Consolidation.Worker\\CashFlow.Consolidation.Worker.csproj", "Action": "Start" },
       { "Path": "src\\API\\CashFlow.Gateway\\CashFlow.Gateway.csproj", "Action": "Start" }
     ]
   }

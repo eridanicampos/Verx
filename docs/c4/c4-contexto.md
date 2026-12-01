@@ -1,28 +1,33 @@
 # C4 — Nível 1: Contexto do Sistema
 
-Visão de quem usa o CashFlow e com quais sistemas ele se relaciona. Fonte formal: [`workspace.dsl`](workspace.dsl).
+Visão de quem usa o CashFlow e com quais sistemas ele se relaciona. Fonte formal: [`workspace.dsl`](workspace.dsl) (visão `C1-Contexto`).
 
 ```mermaid
-C4Context
-    title CashFlow — Diagrama de Contexto (C1)
+flowchart TB
+    operador(["Operador de Back-office<br/>registra créditos/débitos e abre contas"])
+    analista(["Analista / Gestor<br/>consulta saldos e relatórios diários"])
+    canais["Canais Digitais do Banco<br/>app, internet banking, integrações"]
+    contab["Contabilidade e Relatórios Regulatórios<br/>consomem posições consolidadas"]
 
-    Person(operador, "Operador de Back-office", "Registra créditos/débitos e abre contas")
-    Person(analista, "Analista / Gestor", "Consulta saldos e relatórios diários")
+    cashflow["<b>CashFlow</b><br/>registra movimentações e fornece a posição<br/>consolidada de saldo em qualquer instante"]
 
-    System(cashflow, "CashFlow", "Registra movimentações e fornece a posição consolidada de saldo em qualquer instante")
+    siem["SIEM / Observabilidade<br/>logs, métricas e traces"]
 
-    System_Ext(canais, "Canais Digitais do Banco", "App / Internet Banking / integrações que originam movimentações")
-    System_Ext(contab, "Contabilidade e Relatórios Regulatórios", "Consomem posições consolidadas")
-    System_Ext(siem, "SIEM / Observabilidade", "Logs, métricas e traces")
+    operador -->|"usa o Console Web · HTTPS"| cashflow
+    analista -->|"consulta saldos · HTTPS"| cashflow
+    canais -->|"registra lançamentos · HTTPS + JWT + Idempotency-Key"| cashflow
+    contab -->|"consulta consolidados · HTTPS + JWT"| cashflow
+    cashflow -->|"exporta telemetria · OTLP"| siem
 
-    Rel(operador, cashflow, "Usa o Console Web", "HTTPS")
-    Rel(analista, cashflow, "Consulta saldos", "HTTPS")
-    Rel(canais, cashflow, "Registra lançamentos", "HTTPS + JWT + Idempotency-Key")
-    Rel(contab, cashflow, "Consulta consolidados", "HTTPS + JWT")
-    Rel(cashflow, siem, "Exporta telemetria", "OTLP")
-
-    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+    classDef pessoa fill:#0b5cad,stroke:#083f77,color:#ffffff
+    classDef sistema fill:#1168bd,stroke:#0b4884,color:#ffffff
+    classDef externo fill:#8a8a8a,stroke:#5f5f5f,color:#ffffff
+    class operador,analista pessoa
+    class cashflow sistema
+    class canais,contab,siem externo
 ```
+
+O diagrama é um `flowchart` em camadas, e não o tipo `C4Context` do Mermaid: este último distribui os elementos em grade, sem considerar as relações, e as setas acabam passando por cima das caixas e umas das outras.
 
 | Elemento | Responsabilidade | Interação |
 |---|---|---|

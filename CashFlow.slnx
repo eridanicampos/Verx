@@ -1,9 +1,19 @@
 <Solution>
+  <Folder Name="/0 - BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Application/CashFlow.BuildingBlocks.Application.csproj" />
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/CashFlow.BuildingBlocks.Domain.csproj" />
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Infrastructure/CashFlow.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/CashFlow.ServiceDefaults/CashFlow.ServiceDefaults.csproj" />
+  </Folder>
   <Folder Name="/1 - Presentation/">
     <Project Path="src/API/CashFlow.Gateway/CashFlow.Gateway.csproj" />
     <Project Path="src/API/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" />
     <Project Path="src/API/CashFlow.Identity.Api/CashFlow.Identity.Api.csproj" />
     <Project Path="src/API/CashFlow.Transactions.Api/CashFlow.Transactions.Api.csproj" />
+  </Folder>
+  <Folder Name="/1 - Workers/">
+    <Project Path="src/Workers/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" />
+    <Project Path="src/Workers/CashFlow.Transactions.Worker/CashFlow.Transactions.Worker.csproj" />
   </Folder>
   <Folder Name="/2 - Application/">
     <Project Path="src/Application/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj" />
@@ -17,12 +27,14 @@
     <Project Path="src/Infrastructure/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj" />
     <Project Path="src/Infrastructure/CashFlow.Transactions.Infrastructure/CashFlow.Transactions.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/6 - Aspire/">
+    <Project Path="src/Aspire/CashFlow.AppHost/CashFlow.AppHost.csproj" />
+  </Folder>
   <Folder Name="/5 - Tests/">
     <Project Path="src/Tests/CashFlow.Consolidation.IntegrationTests/CashFlow.Consolidation.IntegrationTests.csproj" />
     <Project Path="src/Tests/CashFlow.Consolidation.UnitTests/CashFlow.Consolidation.UnitTests.csproj" />
     <Project Path="src/Tests/CashFlow.Gateway.Tests/CashFlow.Gateway.Tests.csproj" />
     <Project Path="src/Tests/CashFlow.Identity.Tests/CashFlow.Identity.Tests.csproj" />
-    <Project Path="src/Tests/CashFlow.LoadTest/CashFlow.LoadTest.csproj" />
     <Project Path="src/Tests/CashFlow.Transactions.IntegrationTests/CashFlow.Transactions.IntegrationTests.csproj" />
     <Project Path="src/Tests/CashFlow.Transactions.UnitTests/CashFlow.Transactions.UnitTests.csproj" />
   </Folder>

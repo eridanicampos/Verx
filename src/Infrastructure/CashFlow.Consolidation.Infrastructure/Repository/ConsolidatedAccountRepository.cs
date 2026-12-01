@@ -1,4 +1,4 @@
-using CashFlow.Consolidation.Domain.Interfaces.Repository;
+using CashFlow.Consolidation.Domain.Accounts;
 using CashFlow.Consolidation.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,11 +13,11 @@ internal sealed class ConsolidatedAccountRepository : IConsolidatedAccountReposi
         _db = db;
     }
 
-    public Task UpsertAsync(Guid accountId, DateTimeOffset openedAt, DateTimeOffset? lastEntryAt, CancellationToken cancellationToken) =>
+    public Task UpsertAsync(ConsolidatedAccount account, CancellationToken cancellationToken) =>
         _db.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO consolidation.accounts (account_id, opened_at, last_entry_at)
-            VALUES ({accountId}, {openedAt}, {lastEntryAt})
+            VALUES ({account.AccountId}, {account.OpenedAt}, {account.LastEntryAt})
             ON CONFLICT (account_id) DO UPDATE SET
                 opened_at     = LEAST(accounts.opened_at, EXCLUDED.opened_at),
                 last_entry_at = GREATEST(accounts.last_entry_at, EXCLUDED.last_entry_at)

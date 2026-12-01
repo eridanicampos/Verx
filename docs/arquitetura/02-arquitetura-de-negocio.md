@@ -25,11 +25,11 @@ flowchart TB
 
 | Contexto | Tipo | Modelo | Serviço |
 |---|---|---|---|
-| **Lançamentos** | Core | Agregado `Account` (saldo, limite, versão) + `Transaction` imutável | CashFlow.Transactions |
-| **Consolidação** | Core (leitura) | `LedgerEntry`, `DailyBalance`, `ConsolidatedAccount` | CashFlow.Consolidation |
+| **Lançamentos** | Core | Agregado `Account` (saldo, limite, versão) + `Transaction` imutável, criada só por `Account.Register`; Value Objects `Money`, `TransactionAmount`, `OverdraftLimit`, `HolderName`, `Document`, `IdempotencyKey`, `TransactionDescription` | CashFlow.Transactions |
+| **Consolidação** | Core (leitura) | `LedgerEntry`, `DailyBalance`, `ConsolidatedAccount`; Value Object `DateRange` | CashFlow.Consolidation |
 | **Identidade** | Suporte | `User`, `RefreshToken`, papéis/escopos | CashFlow.Identity |
 
-Relação: **Lançamentos (upstream) → Consolidação (downstream)** no padrão *Published Language* (eventos versionados documentados em AsyncAPI). A Consolidação não conhece dados pessoais — apenas `AccountId`.
+Relação: **Lançamentos (upstream) → Consolidação (downstream)** no padrão *Published Language* (eventos versionados documentados em AsyncAPI). A Consolidação não conhece dados pessoais — apenas `AccountId`. O modelo tático (agregados, Value Objects, onde vive cada validação) está no [ADR-0019](../adr/0019-ddd-tatico.md).
 
 ## 2.3 Linguagem ubíqua
 
@@ -48,12 +48,15 @@ Relação: **Lançamentos (upstream) → Consolidação (downstream)** no padrã
 
 | ID | Regra | Onde é garantida |
 |---|---|---|
-| RN01 | Valor > 0, máximo 2 casas decimais, até R$ 10.000.000,00 por lançamento | `RegisterTransactionValidator` |
+| RN01 | Valor > 0, máximo 2 casas decimais, até R$ 10.000.000,00 por lançamento | Value Objects `TransactionAmount` e `Money` (o validador do comando só delega a eles) |
 | RN02 | Débito não pode levar o saldo abaixo de `-limite` | `Account.Register` (sob concorrência otimista) |
 | RN03 | Conta bloqueada não movimenta | `Account.Register` |
-| RN04 | Mesma chave + mesmo conteúdo → mesmo resultado; mesma chave + conteúdo diferente → conflito | `RegisterTransactionCommandHandler` + unique index |
+| RN04 | Mesma chave + mesmo conteúdo → mesmo resultado; mesma chave + conteúdo diferente → conflito | `TransactionService` + unique index `(account_id, idempotency_key)` |
 | RN05 | Um documento (CPF/CNPJ) possui uma única conta | Blind index HMAC único |
 | RN06 | Lançamentos são imutáveis | Ausência de endpoints de alteração; tabela append-only |
+| RN07 | Documento é CPF (11 dígitos) ou CNPJ (14 dígitos); nome do titular obrigatório, até 200 caracteres; limite entre 0 e R$ 1.000.000,00 | Value Objects `Document`, `HolderName`, `OverdraftLimit` |
+| RN08 | Chave de idempotência obrigatória, até 100 caracteres, só letras, dígitos, `-`, `_`, `:` e `.` | Value Object `IdempotencyKey` |
+| RN09 | Período do consolidado diário com início até o fim e no máximo 366 dias | Value Object `DateRange` |
 
 ## 2.5 Processos principais
 
@@ -63,11 +66,11 @@ sequenceDiagram
     autonumber
     actor C as Canal / Operador
     participant G as Gateway
-    participant L as Lançamentos
+    participant L as Lançamentos (API)
     participant DB as DB Lançamentos
-    participant OP as Outbox Processor
+    participant OP as Lançamentos (worker do outbox)
     participant MQ as RabbitMQ
-    participant CO as Consolidado
+    participant CO as Consolidado (worker consumidor)
     participant CDB as DB Consolidado
 
     C->>G: POST /accounts/{id}/transactions (JWT, Idempotency-Key)
@@ -90,4 +93,4 @@ sequenceDiagram
 ```
 
 ### Consultar posição consolidada
-`GET /api/v1/accounts/{id}/balance?at=2026-10-29T15:00:00Z` → soma dos consolidados diários anteriores + lançamentos do dia até T. Resposta inclui `lastEntryAt` para o cliente avaliar a defasagem.
+`GET /api/v1/accounts/{id}/balance?at=2026-10-29T15:00:00Z` → soma dos consolidados diários anteriores + lançamentos do dia até T. Resposta inclui `lastEntryAt` para o cliente avaliar a defasagem. Quem responde é a API do Consolidado, que só lê o banco; a projeção é feita pelo worker.

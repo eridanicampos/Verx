@@ -5,7 +5,7 @@ date: 2026-10-29
 
 # ADR-0012 — Transactional Outbox no produtor e Inbox no consumidor
 
-- **Status:** Aceito
+- **Status:** Aceito. Desde 2026-11-25 o `OutboxProcessor` e o consumidor rodam em workers próprios, fora das APIs ([ADR-0021](0021-workers-em-processos-separados.md)); o padrão descrito aqui não mudou.
 - **Data:** 2026-10-29
 
 ## Contexto
@@ -14,7 +14,7 @@ O problema de *dual write*: gravar o lançamento no banco **e** publicar o event
 ## Decisão
 ### Produtor (Lançamentos) — Transactional Outbox
 1. O caso de uso grava `Account` (saldo), `Transaction` e uma linha em `outbox_messages` **no mesmo `SaveChanges`** (uma transação).
-2. O `OutboxProcessor` (BackgroundService) reserva lotes com `SELECT … FOR UPDATE SKIP LOCKED` (várias réplicas sem duplicar trabalho), publica com **publisher confirms** e marca `processed_at`.
+2. O `OutboxProcessor` (hospedado no `CashFlow.Transactions.Worker`) reserva lotes com `SELECT … FOR UPDATE SKIP LOCKED` (várias réplicas sem duplicar trabalho), publica com **publisher confirms** e marca `processed_at`.
 3. Falha de publicação → `attempts++`, backoff exponencial (2^n s, máx. 5 min). Após 20 tentativas a mensagem fica "estacionada" e o health check `outbox` reporta *Degraded* (alerta).
 4. Mensagens processadas são removidas após 7 dias (retenção configurável).
 5. `MessageId` AMQP = `EventId` (UUIDv7), propagado com `traceparent` (W3C) para rastreamento ponta a ponta.
@@ -30,7 +30,7 @@ O problema de *dual write*: gravar o lançamento no banco **e** publicar o event
 
 ## Consequências
 - ➕ Garantia *at-least-once* fim a fim + efeito *exactly-once* na projeção.
-- ➕ Escrita continua disponível com o broker fora (testado: 600 lançamentos durante 18 s de indisponibilidade, 0 erro, convergência total).
+- ➕ Escrita continua disponível com o broker fora (medição de 2026-11-25 com k6: 150 lançamentos com o RabbitMQ parado, 0 erro, convergência total após o retorno).
 - ➖ Latência adicional de até `PollingInterval` (500 ms) para o evento sair; aceitável para consolidado. Evolução: LISTEN/NOTIFY ou CDC (Debezium) para reduzir.
 - ➖ Tabelas de controle (outbox/inbox) exigem limpeza periódica (implementada no outbox; inbox via job de retenção).
 - Testes: `OutboxTests` (atomicidade, broker fora, relays concorrentes), `MessagingTests` (duplicatas, DLQ), `IdempotencyTests` (rajada concorrente com a mesma chave).

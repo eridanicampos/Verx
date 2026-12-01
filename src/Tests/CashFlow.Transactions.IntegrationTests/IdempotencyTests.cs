@@ -20,7 +20,7 @@ public sealed class IdempotencyTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync(), new FakePublisher());
+        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync());
         _client = _factory.CreateClientWithToken(TestTokens.Operator());
     }
 
@@ -45,7 +45,7 @@ public sealed class IdempotencyTests : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<TransactionsDbContext>();
         (await db.Transactions.CountAsync(t => t.AccountId == account.Id)).ShouldBe(1);
         (await db.CountOutboxAsync(account.Id, "transaction.registered.v1")).ShouldBe(1);
-        (await db.Accounts.SingleAsync(a => a.Id == account.Id)).Balance.ShouldBe(100m);
+        (await db.Accounts.SingleAsync(a => a.Id == account.Id)).Balance.Amount.ShouldBe(100m);
     }
 
     [Fact]
@@ -83,6 +83,6 @@ public sealed class IdempotencyTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TransactionsDbContext>();
         (await db.Transactions.CountAsync(t => t.AccountId == account.Id)).ShouldBe(1);
-        (await db.Accounts.SingleAsync(a => a.Id == account.Id)).Balance.ShouldBe(10m);
+        (await db.Accounts.SingleAsync(a => a.Id == account.Id)).Balance.Amount.ShouldBe(10m);
     }
 }

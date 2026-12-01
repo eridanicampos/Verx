@@ -1,5 +1,5 @@
-using CashFlow.Consolidation.Domain.Interfaces.Repository;
-using CashFlow.Consolidation.Domain.Models;
+using CashFlow.Consolidation.Domain.Balances;
+using CashFlow.Consolidation.Domain.Ledger;
 using CashFlow.Consolidation.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,14 +14,11 @@ internal sealed class DailyBalanceRepository : IDailyBalanceRepository
         _db = db;
     }
 
-    public Task ApplyAsync(LedgerEntry entry, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var credit = entry.SignedAmount > 0 ? entry.SignedAmount : 0m;
-        var debit = entry.SignedAmount < 0 ? -entry.SignedAmount : 0m;
-        return _db.Database.ExecuteSqlInterpolatedAsync(
+    public Task ApplyAsync(LedgerEntry entry, DateTimeOffset now, CancellationToken cancellationToken) =>
+        _db.Database.ExecuteSqlInterpolatedAsync(
             $"""
             INSERT INTO consolidation.daily_balances (account_id, date, total_credits, total_debits, entry_count, updated_at)
-            VALUES ({entry.AccountId}, {entry.BusinessDate}, {credit}, {debit}, 1, {now})
+            VALUES ({entry.AccountId}, {entry.BusinessDate}, {entry.Credit}, {entry.Debit}, 1, {now})
             ON CONFLICT (account_id, date) DO UPDATE SET
                 total_credits = daily_balances.total_credits + EXCLUDED.total_credits,
                 total_debits  = daily_balances.total_debits  + EXCLUDED.total_debits,
@@ -29,5 +26,4 @@ internal sealed class DailyBalanceRepository : IDailyBalanceRepository
                 updated_at    = EXCLUDED.updated_at
             """,
             cancellationToken);
-    }
 }

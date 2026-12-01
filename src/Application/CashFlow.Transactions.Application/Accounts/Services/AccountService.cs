@@ -1,11 +1,7 @@
+using CashFlow.BuildingBlocks.Domain;
 using CashFlow.Transactions.Application.IntegrationEvents;
-using CashFlow.Transactions.Application.Interfaces;
-using CashFlow.Transactions.Domain.Errors;
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Helpers;
-using CashFlow.Transactions.Domain.Interfaces.Common;
-using CashFlow.Transactions.Domain.Interfaces.Service;
-using CashFlow.Transactions.Domain.Models;
+using CashFlow.Transactions.Domain.Accounts;
+using CashFlow.Transactions.Domain.Shared;
 
 namespace CashFlow.Transactions.Application.Accounts.Services;
 
@@ -25,36 +21,28 @@ public sealed class AccountService : IAccountService
     }
 
     public async Task<Result<AccountDetails>> OpenAsync(
-        string holderName,
-        string holderDocument,
-        decimal overdraftLimit,
+        HolderName holderName,
+        Document document,
+        OverdraftLimit overdraftLimit,
         CancellationToken cancellationToken)
     {
-        var normalizedDocument = new string(holderDocument.Where(char.IsDigit).ToArray());
-        var documentHash = _pii.BlindIndex(normalizedDocument);
-
+        var documentHash = _pii.BlindIndex(document.Value);
         if (await _uow.AccountRepository.ExistsByDocumentHashAsync(documentHash, cancellationToken))
         {
             return AccountErrors.DuplicateHolder;
         }
 
         var now = _clock.GetUtcNow();
-        var opened = Account.Open(
+        var account = Account.Open(
             Guid.CreateVersion7(now),
             holderName,
-            _pii.Encrypt(normalizedDocument),
+            _pii.Encrypt(document.Value),
             documentHash,
             overdraftLimit,
             now);
 
-        if (opened.IsFailure)
-        {
-            return opened.Error!;
-        }
-
-        var account = opened.Value;
         _uow.AccountRepository.Add(account);
-        _outbox.Enqueue(new AccountOpenedV1(Guid.CreateVersion7(now), account.Id, now));
+        _outbox.EnqueueEventsOf(account);
 
         try
         {
@@ -65,14 +53,18 @@ public sealed class AccountService : IAccountService
             return AccountErrors.DuplicateHolder;
         }
 
-        return new AccountDetails(account, normalizedDocument);
+        return new AccountDetails(account, document);
     }
 
     public async Task<Result<AccountDetails>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         var account = await _uow.AccountRepository.GetByIdAsync(id, cancellationToken);
-        return account is null
-            ? AccountErrors.NotFound
-            : new AccountDetails(account, _pii.Decrypt(account.HolderDocument));
+        if (account is null)
+        {
+            return AccountErrors.NotFound;
+        }
+
+        var document = Document.Create(_pii.Decrypt(account.HolderDocument));
+        return new AccountDetails(account, document.Value);
     }
 }

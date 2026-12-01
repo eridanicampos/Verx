@@ -1,0 +1,51 @@
+{
+  "tool": "k6",
+  "startedAt": "2026-11-25T20:41:58.999Z",
+  "scenario": "transactions",
+  "baseUrl": "http://gateway:8080",
+  "durationSeconds": 15,
+  "warmupSeconds": 0,
+  "accounts": 5,
+  "maxErrorRate": 0.05,
+  "p95Ms": 500,
+  "operations": [
+    {
+      "label": "POST /transactions",
+      "total": 150,
+      "rps": 10,
+      "failed": 0,
+      "errorRate": 0,
+      "dropped": 0,
+      "loss": 0,
+      "p50": 8.872629499999999,
+      "p95": 16.524979499999983,
+      "p99": 22.871536429999985,
+      "max": 27.487995,
+      "statuses": {
+        "201": 150
+      },
+      "errorRateOk": true,
+      "lossOk": true,
+      "p95Ok": true,
+      "targetRps": 10
+    }
+  ],
+  "consistency": {
+    "applicable": true,
+    "ok": true,
+    "text": "OK — consolidado igual ao saldo transacional e ao extrato nas 5 contas em 27.2s; 150 lançamentos confirmados (201) = 150 no extrato, sem duplicidade",
+    "accounts": 5,
+    "divergentAccounts": 0,
+    "duplicatedTransactions": 0,
+    "convergenceSeconds": 27.247,
+    "acknowledgedWrites": 150,
+    "listedTransactions": 150,
+    "acknowledgedAmount": 3825,
+    "listedAmount": 3825,
+    "ambiguousWrites": 0
+  },
+  "failedThresholds": [],
+  "tokenRenewals": 0,
+  "tokenRenewalFailures": 0,
+  "approved": true
+}

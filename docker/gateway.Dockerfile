@@ -6,9 +6,14 @@ ARG DOTNET_VERSION=10.0
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}-alpine AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
+# Projetos (csproj + lock) primeiro: o restore fica em camada própria e só é refeito se as dependências mudarem.
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/CashFlow.BuildingBlocks.Domain.csproj src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/packages.lock.json src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/
+COPY src/BuildingBlocks/CashFlow.ServiceDefaults/CashFlow.ServiceDefaults.csproj src/BuildingBlocks/CashFlow.ServiceDefaults/packages.lock.json src/BuildingBlocks/CashFlow.ServiceDefaults/
 COPY src/API/CashFlow.Gateway/CashFlow.Gateway.csproj src/API/CashFlow.Gateway/packages.lock.json src/API/CashFlow.Gateway/
-# Restore em camada própria (cache) e em modo travado: falha se o lock divergir.
+# Restore em modo travado: falha se o lock divergir.
 RUN dotnet restore src/API/CashFlow.Gateway/CashFlow.Gateway.csproj --locked-mode
+COPY src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/ src/BuildingBlocks/CashFlow.BuildingBlocks.Domain/
+COPY src/BuildingBlocks/CashFlow.ServiceDefaults/ src/BuildingBlocks/CashFlow.ServiceDefaults/
 COPY src/API/CashFlow.Gateway/ src/API/CashFlow.Gateway/
 RUN dotnet publish src/API/CashFlow.Gateway/CashFlow.Gateway.csproj -c Release -o /app --no-restore -p:UseAppHost=false
 

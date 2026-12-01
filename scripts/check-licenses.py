@@ -23,6 +23,11 @@ KNOWN_URLS = {
     "https://github.com/dotnet/corefx/blob/master/LICENSE.TXT": "MIT",
     "https://dotnet.microsoft.com/en/dotnet_library_license.htm": "MIT",
 }
+# Pacotes que trazem a licença como arquivo dentro do .nupkg (sem expressão SPDX). O texto foi lido e classificado
+# manualmente; a chave inclui a versão para que uma atualização obrigue a conferir de novo.
+KNOWN_PACKAGES = {
+    ("Fractions", "7.3.0"): "BSD-2-Clause",  # license.txt do pacote; transitiva de Aspire.Hosting (KubernetesClient)
+}
 
 
 def packages():
@@ -41,6 +46,8 @@ def packages():
 
 
 def license_of(name, version):
+    if (name, version) in KNOWN_PACKAGES:
+        return KNOWN_PACKAGES[(name, version)]
     url = f"https://api.nuget.org/v3-flatcontainer/{name.lower()}/{version.lower()}/{name.lower()}.nuspec"
     with urllib.request.urlopen(url, timeout=30) as r:
         root = ET.fromstring(r.read())

@@ -1,20 +1,13 @@
+using CashFlow.BuildingBlocks.Infrastructure.Messaging;
+
 namespace CashFlow.Transactions.Infrastructure.Messaging;
 
-public sealed class RabbitMqOptions
+public sealed class RabbitMqOptions : RabbitMqConnectionOptions
 {
-    public const string SectionName = "RabbitMq";
-
-    public string HostName { get; set; } = "localhost";
-
-    public int Port { get; set; } = 5672;
-
-    public string VirtualHost { get; set; } = "/";
-
-    public string UserName { get; set; } = "cashflow";
-
-    public string Password { get; set; } = string.Empty;
-
-    public bool UseTls { get; set; }
+    public RabbitMqOptions()
+    {
+        ClientProvidedName = "cashflow-transactions";
+    }
 
     public string Exchange { get; set; } = "cashflow.transactions";
 

@@ -23,11 +23,6 @@
                             "schema": {
                                 "$ref": "#/components/schemas/OpenAccountRequest"
                             }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/OpenAccountRequest"
-                            }
                         }
                     },
                     "required": true
@@ -50,8 +45,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     },
                     "409": {
@@ -61,8 +55,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     }
                 }
@@ -104,8 +97,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     }
                 }
@@ -142,18 +134,13 @@
                             "schema": {
                                 "$ref": "#/components/schemas/RegisterTransactionRequest"
                             }
-                        },
-                        "application/*+json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/RegisterTransactionRequest"
-                            }
                         }
                     },
                     "required": true
                 },
                 "responses": {
-                    "201": {
-                        "description": "Created",
+                    "200": {
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -162,8 +149,8 @@
                             }
                         }
                     },
-                    "200": {
-                        "description": "OK",
+                    "201": {
+                        "description": "Created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -179,8 +166,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     },
                     "404": {
@@ -190,8 +176,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     },
                     "409": {
@@ -201,8 +186,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     },
                     "422": {
@@ -212,8 +196,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     }
                 }
@@ -222,7 +205,7 @@
                 "tags": [
                     "Lançamentos"
                 ],
-                "summary": "Extrato de lançamentos da conta",
+                "summary": "Extrato de lançamentos da conta, do mais recente para o mais antigo, paginado por cursor",
                 "operationId": "ListTransactions",
                 "parameters": [
                     {
@@ -251,7 +234,7 @@
                         }
                     },
                     {
-                        "name": "limit",
+                        "name": "pageSize",
                         "in": "query",
                         "schema": {
                             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -261,6 +244,13 @@
                             ],
                             "format": "int32"
                         }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -269,10 +259,17 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/TransactionResponse"
-                                    }
+                                    "$ref": "#/components/schemas/PagedResultOfTransactionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
                                 }
                             }
                         }
@@ -284,8 +281,7 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ProblemDetails"
                                 }
-                            },
-                            "application/json": {}
+                            }
                         }
                     }
                 }
@@ -362,6 +358,39 @@
                         ],
                         "format": "double",
                         "default": 0
+                    }
+                }
+            },
+            "PagedResultOfTransactionResponse": {
+                "required": [
+                    "items",
+                    "pageSize",
+                    "nextCursor"
+                ],
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TransactionResponse"
+                        }
+                    },
+                    "pageSize": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                            "integer",
+                            "string"
+                        ],
+                        "format": "int32"
+                    },
+                    "nextCursor": {
+                        "type": [
+                            "null",
+                            "string"
+                        ]
+                    },
+                    "hasMore": {
+                        "type": "boolean"
                     }
                 }
             },

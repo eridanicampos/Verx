@@ -1,4 +1,4 @@
-# Desenvolvimento: escala a zero, sem HA e sem geo-backup — custo mínimo (ver docs/finops).
+# Desenvolvimento: APIs escalam a zero (workers mantêm 1 réplica), sem HA e sem geo-backup — custo mínimo (ver docs/finops).
 module "platform" {
   source = "../../modules/platform"
 
@@ -9,10 +9,11 @@ module "platform" {
   alert_email   = var.alert_email
   image_tag     = var.image_tag
 
-  public_host_name = var.public_host_name
-  min_replicas     = 0
-  max_replicas     = 3
-  zone_redundant   = false
+  public_host_name       = var.public_host_name
+  min_replicas           = 0
+  max_replicas           = 3
+  outbox_worker_replicas = 1
+  zone_redundant         = false
 
   postgres_sku                   = "B_Standard_B1ms"
   postgres_storage_mb            = 32768

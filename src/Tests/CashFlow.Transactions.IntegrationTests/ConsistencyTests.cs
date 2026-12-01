@@ -19,7 +19,7 @@ public sealed class ConsistencyTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync(), new FakePublisher());
+        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync());
         _client = _factory.CreateClientWithToken(TestTokens.Operator());
     }
 
@@ -43,9 +43,9 @@ public sealed class ConsistencyTests : IAsyncLifetime
         var stored = await db.Accounts.SingleAsync(a => a.Id == account.Id);
         var ledger = await db.Transactions.Where(t => t.AccountId == account.Id).ToListAsync();
 
-        stored.Balance.ShouldBe(100m - (10m * succeeded));
-        stored.Balance.ShouldBeGreaterThanOrEqualTo(0m);
-        ledger.Sum(t => t.SignedAmount).ShouldBe(stored.Balance);
+        stored.Balance.Amount.ShouldBe(100m - (10m * succeeded));
+        stored.Balance.IsNegative.ShouldBeFalse();
+        ledger.Sum(t => t.SignedAmount.Amount).ShouldBe(stored.Balance.Amount);
         (await db.CountOutboxAsync(account.Id, "transaction.registered.v1")).ShouldBe(ledger.Count);
     }
 

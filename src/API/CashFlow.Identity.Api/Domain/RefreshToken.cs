@@ -28,6 +28,9 @@ public sealed class RefreshToken
 
     public bool IsActive(DateTimeOffset now) => RevokedAt is null && ExpiresAt > now;
 
+    // Token já trocado por outro: reapresentá-lo indica roubo e derruba a família inteira.
+    public bool WasRotated => RevokedAt is not null && ReplacedById is not null;
+
     public static RefreshToken Issue(Guid userId, Guid familyId, string tokenHash, DateTimeOffset now, TimeSpan lifetime, string? ip) => new()
     {
         Id = Guid.CreateVersion7(now),

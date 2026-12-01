@@ -1,6 +1,6 @@
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Interfaces.Common;
-using CashFlow.Transactions.Domain.Interfaces.Repository;
+using CashFlow.Transactions.Domain.Accounts;
+using CashFlow.Transactions.Domain.Shared;
+using CashFlow.Transactions.Domain.Transactions;
 using CashFlow.Transactions.Infrastructure.Context;
 using CashFlow.Transactions.Infrastructure.Repository;
 using Microsoft.EntityFrameworkCore;

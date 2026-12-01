@@ -94,7 +94,6 @@ locals {
         Identity__SeedUsers__1__Password = "seed-analyst-password"
       }
       http_concurrency = 50
-      queue_scaling    = false
     }
     transactions = {
       image    = "${local.registry}/cashflow/transactions:${var.image_tag}"
@@ -103,15 +102,13 @@ locals {
       max      = var.max_replicas
       cpu      = 1.0
       memory   = "2Gi"
-      env      = { RabbitMq__HostName = "ca-rabbitmq" }
+      env      = {}
       secrets = {
         ConnectionStrings__Transactions = "cs-transactions"
-        RabbitMq__Password              = "rabbitmq-password"
         Pii__EncryptionKeys__k1         = "pii-encryption-key-k1"
         Pii__BlindIndexKey              = "pii-blind-index-key"
       }
       http_concurrency = 80
-      queue_scaling    = false
     }
     consolidation = {
       image    = "${local.registry}/cashflow/consolidation:${var.image_tag}"
@@ -120,13 +117,11 @@ locals {
       max      = var.max_replicas
       cpu      = 1.0
       memory   = "2Gi"
-      env      = { RabbitMq__HostName = "ca-rabbitmq" }
+      env      = {}
       secrets = {
         ConnectionStrings__Consolidation = "cs-consolidation"
-        RabbitMq__Password               = "rabbitmq-password"
       }
       http_concurrency = 100
-      queue_scaling    = true
     }
     gateway = {
       image    = "${local.registry}/cashflow/gateway:${var.image_tag}"
@@ -144,7 +139,6 @@ locals {
       }
       secrets          = {}
       http_concurrency = 150
-      queue_scaling    = false
     }
     web = {
       image            = "${local.registry}/cashflow/web:${var.image_tag}"
@@ -156,7 +150,6 @@ locals {
       env              = {}
       secrets          = {}
       http_concurrency = 200
-      queue_scaling    = false
     }
   }
 }
@@ -182,7 +175,7 @@ resource "azurerm_container_app" "service" {
 
   # Segredos resolvidos do Key Vault pela identidade gerenciada (sem valores no estado do app).
   dynamic "secret" {
-    for_each = toset(distinct(concat(values(each.value.secrets), each.value.queue_scaling ? ["rabbitmq-uri"] : [])))
+    for_each = toset(values(each.value.secrets))
     content {
       name                = secret.value
       identity            = var.identities[each.key].id
@@ -243,8 +236,118 @@ resource "azurerm_container_app" "service" {
       name                = "http-concurrency"
       concurrent_requests = tostring(each.value.http_concurrency)
     }
+  }
 
-    # Consolidado escala pela profundidade da fila (KEDA): absorve picos sem afetar Lançamentos.
+  depends_on = [azurerm_role_assignment.acr_pull]
+}
+
+# ---------- Workers de mensageria: sem ingress, só probes de saúde ----------
+# O relay do outbox faz polling no banco (não há evento que o acorde do zero): réplicas fixas, mínimo 1.
+# O consumidor escala pela profundidade da fila (KEDA), também com mínimo 1: é ele quem declara a fila
+# na subida; em zero réplicas num ambiente novo a fila não existiria e a regra nunca dispararia.
+locals {
+  worker_env = {
+    ASPNETCORE_ENVIRONMENT                = "Production"
+    APPLICATIONINSIGHTS_CONNECTION_STRING = "" # exportado via OTLP/Azure Monitor (ver docs/operacao)
+    RabbitMq__HostName                    = "ca-rabbitmq"
+  }
+
+  workers = {
+    transactions-worker = {
+      image  = "${local.registry}/cashflow/transactions-worker:${var.image_tag}"
+      min    = max(var.outbox_worker_replicas, 1)
+      max    = max(var.outbox_worker_replicas, 1)
+      cpu    = 0.5
+      memory = "1Gi"
+      secrets = {
+        ConnectionStrings__Transactions = "cs-transactions"
+        RabbitMq__Password              = "rabbitmq-password"
+      }
+      queue_scaling = false
+    }
+    consolidation-worker = {
+      image  = "${local.registry}/cashflow/consolidation-worker:${var.image_tag}"
+      min    = max(var.min_replicas, 1)
+      max    = var.max_replicas
+      cpu    = 0.5
+      memory = "1Gi"
+      secrets = {
+        ConnectionStrings__Consolidation = "cs-consolidation"
+        RabbitMq__Password               = "rabbitmq-password"
+      }
+      queue_scaling = true
+    }
+  }
+}
+
+resource "azurerm_container_app" "worker" {
+  for_each                     = local.workers
+  name                         = "ca-${each.key}"
+  container_app_environment_id = azurerm_container_app_environment.this.id
+  resource_group_name          = var.resource_group_name
+  revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
+  tags                         = var.tags
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [var.identities[each.key].id]
+  }
+
+  registry {
+    server   = local.registry
+    identity = var.identities[each.key].id
+  }
+
+  dynamic "secret" {
+    for_each = toset(concat(values(each.value.secrets), each.value.queue_scaling ? ["rabbitmq-uri"] : []))
+    content {
+      name                = secret.value
+      identity            = var.identities[each.key].id
+      key_vault_secret_id = var.secret_ids[secret.value]
+    }
+  }
+
+  template {
+    min_replicas = each.value.min
+    max_replicas = each.value.max
+
+    container {
+      name   = each.key
+      image  = each.value.image
+      cpu    = each.value.cpu
+      memory = each.value.memory
+
+      dynamic "env" {
+        for_each = local.worker_env
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = each.value.secrets
+        content {
+          name        = env.key
+          secret_name = env.value
+        }
+      }
+
+      liveness_probe {
+        transport = "HTTP"
+        port      = 8080
+        path      = "/health/live"
+      }
+
+      readiness_probe {
+        transport = "HTTP"
+        port      = 8080
+        path      = "/health/ready"
+      }
+    }
+
+    # Absorve picos de eventos sem afetar a API de leitura nem Lançamentos.
     dynamic "custom_scale_rule" {
       for_each = each.value.queue_scaling ? [1] : []
       content {

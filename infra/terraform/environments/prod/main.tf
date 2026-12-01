@@ -1,4 +1,4 @@
-# Produção: alta disponibilidade (zona redundante), mínimo de 2 réplicas por API, PITR 35 dias + geo-backup.
+# Produção: alta disponibilidade (zona redundante), mínimo de 2 réplicas por API e por worker, PITR 35 dias + geo-backup.
 module "platform" {
   source = "../../modules/platform"
 
@@ -8,10 +8,11 @@ module "platform" {
   alert_email = var.alert_email
   image_tag   = var.image_tag
 
-  public_host_name = var.public_host_name
-  min_replicas     = 2
-  max_replicas     = 10
-  zone_redundant   = true
+  public_host_name       = var.public_host_name
+  min_replicas           = 2
+  max_replicas           = 10
+  outbox_worker_replicas = 2
+  zone_redundant         = true
 
   postgres_sku                   = "GP_Standard_D2ds_v5"
   postgres_storage_mb            = 131072

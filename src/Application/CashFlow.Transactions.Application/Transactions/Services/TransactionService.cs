@@ -1,21 +1,18 @@
+using CashFlow.BuildingBlocks.Application.Pagination;
+using CashFlow.BuildingBlocks.Domain;
 using CashFlow.Transactions.Application.IntegrationEvents;
-using CashFlow.Transactions.Application.Interfaces;
-using CashFlow.Transactions.Domain.Enums;
-using CashFlow.Transactions.Domain.Errors;
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Helpers;
-using CashFlow.Transactions.Domain.Interfaces.Common;
-using CashFlow.Transactions.Domain.Interfaces.Service;
-using CashFlow.Transactions.Domain.Models;
+using CashFlow.Transactions.Domain.Accounts;
+using CashFlow.Transactions.Domain.Shared;
+using CashFlow.Transactions.Domain.Transactions;
 using Microsoft.Extensions.Logging;
 
 namespace CashFlow.Transactions.Application.Transactions.Services;
 
+// Orquestração do registro: idempotência, retentativa por concorrência otimista, outbox e commit.
+// As regras do lançamento (saldo, limite, estado da conta) ficam em Account.Register.
 public sealed partial class TransactionService : ITransactionService
 {
     internal const int MaxConcurrencyAttempts = 5;
-
-    internal const int MaxListLimit = 500;
 
     private readonly IUnitOfWork _uow;
     private readonly IOutbox _outbox;
@@ -33,10 +30,9 @@ public sealed partial class TransactionService : ITransactionService
     public async Task<Result<TransactionRegistration>> RegisterAsync(
         Guid accountId,
         TransactionType type,
-        decimal amount,
-        string? description,
-        string idempotencyKey,
-        string fingerprint,
+        TransactionAmount amount,
+        TransactionDescription? description,
+        IdempotencyKey idempotencyKey,
         CancellationToken cancellationToken)
     {
         for (var attempt = 1; attempt <= MaxConcurrencyAttempts; attempt++)
@@ -44,7 +40,9 @@ public sealed partial class TransactionService : ITransactionService
             var existing = await _uow.TransactionRepository.GetByIdempotencyKeyAsync(accountId, idempotencyKey, cancellationToken);
             if (existing is not null)
             {
-                return Replay(existing, fingerprint);
+                return existing.IsSameRequest(type, amount, description)
+                    ? new TransactionRegistration(existing, Replayed: true)
+                    : TransactionErrors.IdempotencyKeyReused;
             }
 
             var account = await _uow.AccountRepository.GetByIdAsync(accountId, cancellationToken);
@@ -54,15 +52,7 @@ public sealed partial class TransactionService : ITransactionService
             }
 
             var now = _clock.GetUtcNow();
-            var registered = account.Register(
-                Guid.CreateVersion7(now),
-                type,
-                amount,
-                description,
-                idempotencyKey,
-                fingerprint,
-                now);
-
+            var registered = account.Register(Guid.CreateVersion7(now), type, amount, description, idempotencyKey, now);
             if (registered.IsFailure)
             {
                 return registered.Error!;
@@ -70,14 +60,7 @@ public sealed partial class TransactionService : ITransactionService
 
             var transaction = registered.Value;
             _uow.TransactionRepository.Add(transaction);
-            _outbox.Enqueue(new TransactionRegisteredV1(
-                EventId: Guid.CreateVersion7(now),
-                TransactionId: transaction.Id,
-                AccountId: transaction.AccountId,
-                Type: transaction.Type == TransactionType.Credit ? "credit" : "debit",
-                Amount: transaction.Amount,
-                Currency: "BRL",
-                OccurredAt: transaction.OccurredAt));
+            _outbox.EnqueueEventsOf(account);
 
             try
             {
@@ -92,6 +75,7 @@ public sealed partial class TransactionService : ITransactionService
             }
             catch (UniqueConstraintException)
             {
+                // Outra requisição com a mesma Idempotency-Key venceu a corrida: a próxima volta a encontra.
                 _uow.Reset();
             }
         }
@@ -99,27 +83,34 @@ public sealed partial class TransactionService : ITransactionService
         return TransactionErrors.ConcurrencyExhausted;
     }
 
-    public async Task<Result<IReadOnlyList<Transaction>>> ListByAccountAsync(
+    public async Task<Result<PagedResult<Transaction>>> ListByAccountAsync(
         Guid accountId,
         DateTimeOffset? from,
         DateTimeOffset? to,
-        int limit,
+        PageRequest page,
         CancellationToken cancellationToken)
     {
+        TransactionCursor? after = null;
+        if (page.Cursor is not null)
+        {
+            if (!PageCursor.TryDecode(page.Cursor, out DateTimeOffset occurredAt, out Guid id))
+            {
+                return PaginationErrors.InvalidCursor;
+            }
+
+            after = new TransactionCursor(occurredAt, id);
+        }
+
         if (await _uow.AccountRepository.GetByIdAsync(accountId, cancellationToken) is null)
         {
             return AccountErrors.NotFound;
         }
 
-        var items = await _uow.TransactionRepository.ListByAccountAsync(
-            accountId, from, to, Math.Clamp(limit, 1, MaxListLimit), cancellationToken);
-        return Result.Success(items);
-    }
+        var fetched = await _uow.TransactionRepository.ListByAccountAsync(
+            accountId, from, to, after, page.PageSize + 1, cancellationToken);
 
-    private static Result<TransactionRegistration> Replay(Transaction existing, string fingerprint) =>
-        string.Equals(existing.RequestFingerprint, fingerprint, StringComparison.Ordinal)
-            ? new TransactionRegistration(existing, Replayed: true)
-            : TransactionErrors.IdempotencyKeyReused;
+        return PagedResult.FromOverfetch(fetched, page.PageSize, t => PageCursor.Encode(t.OccurredAt, t.Id));
+    }
 
     private static TimeSpan Backoff(int attempt) =>
         TimeSpan.FromMilliseconds((5 * Math.Pow(2, attempt)) + Random.Shared.Next(0, 10));

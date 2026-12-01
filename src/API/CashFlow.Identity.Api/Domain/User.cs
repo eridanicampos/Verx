@@ -26,10 +26,13 @@ public sealed class User
     public static User Create(Guid id, string username, string role, DateTimeOffset now) => new()
     {
         Id = id,
-        Username = username.Trim().ToLowerInvariant(),
+        Username = NormalizeUsername(username),
         Role = role,
         CreatedAt = now,
     };
+
+    // O nome de usuário é único sem diferenciar maiúsculas, minúsculas ou espaços nas pontas.
+    public static string NormalizeUsername(string username) => username.Trim().ToLowerInvariant();
 
     public void SetPasswordHash(string hash) => PasswordHash = hash;
 

@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "CashFlow.Consolidation.Worker": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5012",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SecretsPath": "../../../secrets/dev/consolidation-worker"
+      }
+    }
+  }
+}

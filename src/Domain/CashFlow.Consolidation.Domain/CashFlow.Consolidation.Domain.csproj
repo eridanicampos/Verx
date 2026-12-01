@@ -1,3 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Domínio do contexto de Consolidação (modelo de leitura). Sem dependências externas. -->
+  <!-- Domínio do contexto de Consolidação (modelo de leitura). Depende apenas dos blocos de construção de domínio. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Domain\CashFlow.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
 </Project>

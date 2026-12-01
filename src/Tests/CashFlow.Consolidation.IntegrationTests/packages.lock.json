@@ -288,11 +288,6 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.14"
         }
       },
-      "Microsoft.Extensions.DependencyInjection.Abstractions": {
-        "type": "Transitive",
-        "resolved": "10.0.14",
-        "contentHash": "QtpQzuSZVyTPCuHW058yCs9Nj0394uUkNyFHS813nOmK9UgUdBdaprJ5PPsBgsQIpxADTsTkbaMMonykem6qdw=="
-      },
       "Microsoft.Extensions.DependencyModel": {
         "type": "Transitive",
         "resolved": "10.0.14",
@@ -722,13 +717,75 @@
           "xunit.v3.runner.common": "[4.0.2]"
         }
       },
+      "cashflow.buildingblocks.application": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Domain": "[1.0.0, )",
+          "FluentValidation": "[12.2.0, )",
+          "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )"
+        }
+      },
+      "cashflow.buildingblocks.domain": {
+        "type": "Project"
+      },
+      "cashflow.buildingblocks.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "[10.0.14, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, )",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "[10.0.14, )",
+          "RabbitMQ.Client": "[7.2.2, )"
+        }
+      },
       "cashflow.consolidation.api": {
         "type": "Project",
         "dependencies": {
           "CashFlow.Consolidation.Application": "[1.0.0, )",
           "CashFlow.Consolidation.Infrastructure": "[1.0.0, )",
+          "CashFlow.ServiceDefaults": "[1.0.0, )"
+        }
+      },
+      "cashflow.consolidation.application": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Application": "[1.0.0, )",
+          "CashFlow.Consolidation.Domain": "[1.0.0, )",
+          "Microsoft.Extensions.Logging.Abstractions": "[10.0.14, )"
+        }
+      },
+      "cashflow.consolidation.domain": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Domain": "[1.0.0, )"
+        }
+      },
+      "cashflow.consolidation.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Infrastructure": "[1.0.0, )",
+          "CashFlow.Consolidation.Application": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore": "[10.0.14, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, )",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.14, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
+          "RabbitMQ.Client": "[7.2.2, )"
+        }
+      },
+      "cashflow.consolidation.worker": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.Consolidation.Application": "[1.0.0, )",
+          "CashFlow.Consolidation.Infrastructure": "[1.0.0, )",
+          "CashFlow.ServiceDefaults": "[1.0.0, )"
+        }
+      },
+      "cashflow.servicedefaults": {
+        "type": "Project",
+        "dependencies": {
+          "CashFlow.BuildingBlocks.Domain": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, )",
           "Npgsql.OpenTelemetry": "[10.0.3, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.20.1, )",
           "OpenTelemetry.Extensions.Hosting": "[1.20.1, )",
@@ -737,25 +794,20 @@
           "Scalar.AspNetCore": "[2.18.7, )"
         }
       },
-      "cashflow.consolidation.application": {
-        "type": "Project",
-        "dependencies": {
-          "CashFlow.Consolidation.Domain": "[1.0.0, )",
-          "Microsoft.Extensions.Logging.Abstractions": "[10.0.14, )"
-        }
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
       },
-      "cashflow.consolidation.domain": {
-        "type": "Project"
-      },
-      "cashflow.consolidation.infrastructure": {
-        "type": "Project",
+      "FluentValidation.DependencyInjectionExtensions": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "QpKXgiO9E6wXCh19X2Musn8MZM0xt7KQt/QrD6GDBn3MCUfy8a+rkhCzrYJNCfoxTsTRQ7bpKP8T3geTnJNNeQ==",
         "dependencies": {
-          "CashFlow.Consolidation.Application": "[1.0.0, )",
-          "Microsoft.EntityFrameworkCore": "[10.0.14, )",
-          "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, )",
-          "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.14, )",
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
-          "RabbitMQ.Client": "[7.2.2, )"
+          "FluentValidation": "12.2.0",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "2.1.0"
         }
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
@@ -799,6 +851,12 @@
           "Microsoft.Extensions.Configuration.Abstractions": "10.0.14",
           "Microsoft.Extensions.Logging": "10.0.14"
         }
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.14, )",
+        "resolved": "10.0.14",
+        "contentHash": "QtpQzuSZVyTPCuHW058yCs9Nj0394uUkNyFHS813nOmK9UgUdBdaprJ5PPsBgsQIpxADTsTkbaMMonykem6qdw=="
       },
       "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": {
         "type": "CentralTransitive",

@@ -1,6 +1,7 @@
-using CashFlow.Consolidation.Domain.Errors;
-using CashFlow.Consolidation.Domain.Models;
-using CashFlow.Consolidation.Domain.Utils;
+using CashFlow.BuildingBlocks.Infrastructure.Persistence;
+using CashFlow.Consolidation.Domain.Accounts;
+using CashFlow.Consolidation.Domain.Balances;
+using CashFlow.Consolidation.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Consolidation.Infrastructure.Context;

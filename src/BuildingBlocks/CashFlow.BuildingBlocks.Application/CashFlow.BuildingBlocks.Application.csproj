@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Blocos de construção de aplicação: abstrações de comando/consulta e validação. Nenhum tipo de negócio. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CashFlow.BuildingBlocks.Domain\CashFlow.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+</Project>

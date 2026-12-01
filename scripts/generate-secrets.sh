@@ -33,7 +33,7 @@ rand() { openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-"${1:-32}"; }
 key32() { openssl rand -base64 32 | tr -d '\n'; }
 
 rm -rf "$OUT"
-mkdir -p "$OUT"/{infra,transactions,consolidation,identity}
+mkdir -p "$OUT"/{infra,transactions,transactions-worker,consolidation,consolidation-worker,identity}
 umask 077
 
 PG_ADMIN=$(rand); PG_TX=$(rand); PG_CO=$(rand); PG_ID=$(rand)
@@ -52,19 +52,27 @@ default_pass = $MQ_PASS
 loopback_users = none
 CONF
 
-# Lançamentos
+# Lançamentos (API): banco e chaves de PII. Não conhece o broker.
 printf 'Host=%s;Port=5432;Database=cashflow_transactions;Username=svc_transactions;Password=%s;Maximum Pool Size=60' "$DB_HOST" "$PG_TX" \
   > "$OUT/transactions/ConnectionStrings__Transactions"
-printf '%s' "$MQ_PASS" > "$OUT/transactions/RabbitMq__Password"
-printf '%s' "$MQ_HOST" > "$OUT/transactions/RabbitMq__HostName"
 key32 > "$OUT/transactions/Pii__EncryptionKeys__k1"
 key32 > "$OUT/transactions/Pii__BlindIndexKey"
 
-# Consolidado
+# Lançamentos (worker do outbox): banco e broker. Não usa as chaves de PII.
+printf 'Host=%s;Port=5432;Database=cashflow_transactions;Username=svc_transactions;Password=%s;Maximum Pool Size=20' "$DB_HOST" "$PG_TX" \
+  > "$OUT/transactions-worker/ConnectionStrings__Transactions"
+printf '%s' "$MQ_PASS" > "$OUT/transactions-worker/RabbitMq__Password"
+printf '%s' "$MQ_HOST" > "$OUT/transactions-worker/RabbitMq__HostName"
+
+# Consolidado (API): somente banco.
 printf 'Host=%s;Port=5432;Database=cashflow_consolidation;Username=svc_consolidation;Password=%s;Maximum Pool Size=60' "$DB_HOST" "$PG_CO" \
   > "$OUT/consolidation/ConnectionStrings__Consolidation"
-printf '%s' "$MQ_PASS" > "$OUT/consolidation/RabbitMq__Password"
-printf '%s' "$MQ_HOST" > "$OUT/consolidation/RabbitMq__HostName"
+
+# Consolidado (worker consumidor): banco e broker.
+printf 'Host=%s;Port=5432;Database=cashflow_consolidation;Username=svc_consolidation;Password=%s;Maximum Pool Size=40' "$DB_HOST" "$PG_CO" \
+  > "$OUT/consolidation-worker/ConnectionStrings__Consolidation"
+printf '%s' "$MQ_PASS" > "$OUT/consolidation-worker/RabbitMq__Password"
+printf '%s' "$MQ_HOST" > "$OUT/consolidation-worker/RabbitMq__HostName"
 
 # Identidade
 printf 'Host=%s;Port=5432;Database=cashflow_identity;Username=svc_identity;Password=%s' "$DB_HOST" "$PG_ID" \

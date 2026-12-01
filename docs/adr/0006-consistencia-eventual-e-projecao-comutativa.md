@@ -13,7 +13,7 @@ A posição consolidada é derivada dos lançamentos. Exigir consistência forte
 
 ## Decisão
 1. **Fonte da verdade:** o serviço de Lançamentos mantém o saldo transacional com consistência forte (concorrência otimista no agregado `Account`, com retentativas limitadas). `GET /api/v1/accounts/{id}` retorna esse saldo.
-2. **Consolidado eventualmente consistente**, com a defasagem **explícita** na resposta (`lastEntryAt`, `consistency: "eventual"`). Em condições normais a convergência medida é < 1 s; com o broker fora por 18 s, convergiu em ~17 s após o retorno, sem perda.
+2. **Consolidado eventualmente consistente**, com a defasagem **explícita** na resposta (`lastEntryAt`, `consistency: "eventual"`). Na medição de 2026-11-25 com k6, a convergência em condições normais ficou entre 1,4 s e 2,1 s; com o broker parado desde antes do teste e religado 25 s depois, convergiu 27,2 s após o fim da carga, sem perda ([resultados](../testes/estrategia-de-testes.md#resultados-de-carga)).
 3. **Projeção comutativa e idempotente:**
    - Cada lançamento vira uma `LedgerEntry` com chave = `TransactionId` (reaplicar não altera nada).
    - O consolidado diário é atualizado com `INSERT … ON CONFLICT DO UPDATE SET total = total + EXCLUDED.total` — **soma atômica**, sem read-modify-write, segura com N consumidores.
@@ -30,4 +30,4 @@ A posição consolidada é derivada dos lançamentos. Exigir consistência forte
 - ➕ Lançamentos disponíveis mesmo com Consolidado/broker indisponíveis.
 - ➕ Consumidores escalam horizontalmente sem coordenação.
 - ➖ Leituras do consolidado podem estar defasadas por segundos; clientes que precisam do valor exato e imediato usam o saldo transacional.
-- Testes: `Out_of_order_events_yield_same_result`, `Concurrent_projections_on_same_account_do_not_lose_updates`, verificação de convergência no `CashFlow.LoadTest`.
+- Testes: `Out_of_order_events_yield_same_result`, `Concurrent_projections_on_same_account_do_not_lose_updates`, verificação de convergência no teste de carga com k6 ([`tests/load`](../../tests/load/README.md), [ADR-0016](0016-teste-de-carga-com-k6.md)).

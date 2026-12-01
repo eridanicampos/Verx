@@ -85,16 +85,24 @@ $('balance-form').addEventListener('submit', handle(async (f) => {
 
 $('daily-form').addEventListener('submit', handle(async (f) => {
   const accountId = $('balance-form').accountId.value;
-  const { body } = await api(`/api/v1/accounts/${accountId}/daily-balances?from=${f.from}&to=${f.to}`);
+  // A listagem é paginada por cursor: segue nextCursor até hasMore ser falso.
+  const days = [];
+  let cursor = null;
+  do {
+    const next = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+    const { body } = await api(`/api/v1/accounts/${accountId}/daily-balances?from=${f.from}&to=${f.to}${next}`);
+    days.push(...body.items);
+    cursor = body.hasMore ? body.nextCursor : null;
+  } while (cursor);
   const tbody = $('daily-table').querySelector('tbody');
-  tbody.replaceChildren(...body.map((d) => {
+  tbody.replaceChildren(...days.map((d) => {
     const tr = document.createElement('tr');
     [d.date, brl.format(d.totalCredits), brl.format(d.totalDebits), brl.format(d.net), brl.format(d.closingBalance)]
       .forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
     return tr;
   }));
   $('daily-table').hidden = false;
-  out(`${body.length} dia(s) com movimento.`);
+  out(`${days.length} dia(s) com movimento.`);
 }));
 
 refresh().then((ok) => { if (!ok) render(); });

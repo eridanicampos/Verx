@@ -4,9 +4,10 @@
     por camada por ser pequeno e substituível por um IdP gerenciado (Entra ID / Keycloak). Ver ADR-0008.
   -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Infrastructure\CashFlow.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.ServiceDefaults\CashFlow.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />

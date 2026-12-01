@@ -1,68 +1,69 @@
-using CashFlow.Transactions.Application.Abstractions.Messaging;
 using CashFlow.Transactions.Application.Accounts.Commands.OpenAccount;
 using CashFlow.Transactions.Application.Accounts.Services;
-using CashFlow.Transactions.Application.Behaviors;
-using CashFlow.Transactions.Application.Contracts.Accounts;
-using CashFlow.Transactions.Application.IntegrationEvents;
-using CashFlow.Transactions.Application.Interfaces;
-using CashFlow.Transactions.Domain.Errors;
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Interfaces.Common;
-using CashFlow.Transactions.UnitTests.Fakes;
-using Microsoft.Extensions.Time.Testing;
+using CashFlow.Transactions.Domain.Accounts;
+using CashFlow.Transactions.UnitTests.Support;
+using NSubstitute;
 
 namespace CashFlow.Transactions.UnitTests.Application;
 
 public sealed class OpenAccountCommandHandlerTests
 {
-    private readonly InMemoryStore _store = new();
+    private readonly IAccountService _service = Substitute.For<IAccountService>();
+    private readonly OpenAccountCommandHandler _handler;
 
-    private ICommandHandler<OpenAccountCommand, AccountResponse> CreateHandler() =>
-        new ValidationBehavior<OpenAccountCommand, AccountResponse>(
-            new OpenAccountCommandHandler(new AccountService(_store, _store, new FakePii(), new FakeTimeProvider(DateTimeOffset.UtcNow))),
-            [new OpenAccountCommandValidator()]);
+    public OpenAccountCommandHandlerTests()
+    {
+        _handler = new OpenAccountCommandHandler(_service);
+    }
 
     [Fact]
-    public async Task Opens_account_with_encrypted_document_and_masked_response()
+    public async Task Builds_value_objects_from_raw_input_and_maps_the_response_with_masked_document()
     {
-        var result = await CreateHandler().HandleAsync(new OpenAccountCommand("Maria", "123.456.789-09", 100), CancellationToken.None);
+        var account = Samples.OpenAccount(overdraft: 100);
+        var document = Document.Create("12345678909").Value;
+        _service.OpenAsync(
+                Arg.Is<HolderName>(n => n.Value == "Maria"),
+                Arg.Is<Document>(d => d.Value == "12345678909"),
+                Arg.Is<OverdraftLimit>(l => l.Value.Amount == 100m),
+                Arg.Any<CancellationToken>())
+            .Returns(new AccountDetails(account, document));
+
+        var result = await _handler.HandleAsync(new OpenAccountCommand(" Maria ", "123.456.789-09", 100m), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
+        result.Value.Id.ShouldBe(account.Id);
+        result.Value.HolderName.ShouldBe("Maria");
         result.Value.HolderDocumentMasked.ShouldBe("*********09");
-        var account = _store.Accounts.Values.ShouldHaveSingleItem();
-        account.HolderDocument.ShouldBe("enc:12345678909");
-        account.HolderDocumentHash.ShouldBe("h:12345678909");
-        _store.PublishedToOutbox.ShouldHaveSingleItem().ShouldBeOfType<AccountOpenedV1>().AccountId.ShouldBe(account.Id);
-    }
-
-    [Fact]
-    public async Task Duplicate_document_is_conflict()
-    {
-        var handler = CreateHandler();
-        await handler.HandleAsync(new OpenAccountCommand("Maria", "12345678909", 0), CancellationToken.None);
-
-        var result = await handler.HandleAsync(new OpenAccountCommand("Outra", "123.456.789-09", 0), CancellationToken.None);
-
-        result.Error.ShouldBe(AccountErrors.DuplicateHolder);
-    }
-
-    [Fact]
-    public async Task Unique_violation_on_save_is_conflict()
-    {
-        _store.FailuresOnSave.Enqueue(new UniqueConstraintException("dup"));
-
-        var result = await CreateHandler().HandleAsync(new OpenAccountCommand("Maria", "12345678909", 0), CancellationToken.None);
-
-        result.Error.ShouldBe(AccountErrors.DuplicateHolder);
+        result.Value.Balance.ShouldBe(0m);
+        result.Value.OverdraftLimit.ShouldBe(100m);
+        result.Value.Status.ShouldBe("Active");
+        result.Value.CreatedAt.ShouldBe(account.CreatedAt);
     }
 
     [Theory]
-    [InlineData("", "12345678909")]
-    [InlineData("Maria", "123")]
-    public async Task Invalid_input_fails_validation(string name, string document)
+    [InlineData(null, "12345678909", 0, "account.holder_name_required")]
+    [InlineData("Maria", "123", 0, "account.invalid_document")]
+    [InlineData("Maria", "12345678909", -1, "account.invalid_overdraft")]
+    public async Task Invalid_input_returns_the_domain_error_without_calling_the_service(
+        string? name,
+        string? document,
+        decimal overdraft,
+        string expectedCode)
     {
-        var result = await CreateHandler().HandleAsync(new OpenAccountCommand(name, document, 0), CancellationToken.None);
+        var result = await _handler.HandleAsync(new OpenAccountCommand(name, document, overdraft), CancellationToken.None);
 
-        result.Error!.Code.ShouldBe("validation.failed");
+        result.Error!.Code.ShouldBe(expectedCode);
+        await _service.DidNotReceiveWithAnyArgs().OpenAsync(default!, default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Service_failure_is_propagated()
+    {
+        _service.OpenAsync(Arg.Any<HolderName>(), Arg.Any<Document>(), Arg.Any<OverdraftLimit>(), Arg.Any<CancellationToken>())
+            .Returns(AccountErrors.DuplicateHolder);
+
+        var result = await _handler.HandleAsync(new OpenAccountCommand("Maria", "12345678909", 0m), CancellationToken.None);
+
+        result.Error.ShouldBe(AccountErrors.DuplicateHolder);
     }
 }

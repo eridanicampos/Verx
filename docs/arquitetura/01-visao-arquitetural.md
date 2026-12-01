@@ -11,7 +11,7 @@ O banco digital possui um sistema interno legado que registra movimentações fi
 | Clientes do banco | Saldo correto, dados protegidos | Invariante de saldo com concorrência otimista; PII cifrada |
 | Segurança da Informação | Credenciais, ataques, LGPD | Key Vault/secrets, JWT RS256, WAF, rate limiting, criptografia de campo |
 | Compliance / Auditoria | Rastreabilidade, retenção | Lançamentos imutáveis, ADRs, logs estruturados com trace |
-| Engenharia | Manutenibilidade, testabilidade | Clean Architecture, 117 testes, CI com quality gates |
+| Engenharia | Manutenibilidade, testabilidade | Clean Architecture com DDD tático, chassi técnico único, 365 testes automatizados, CI com quality gates |
 | Finanças (FinOps) | Custo previsível | Modelo de custos versionado, orçamentos e tags no IaC |
 
 ## 1.3 Direcionadores de negócio e objetivos
@@ -36,7 +36,7 @@ O banco digital possui um sistema interno legado que registra movimentações fi
 | P1 | **Dados financeiros nunca se perdem nem se duplicam** | Outbox/Inbox, idempotência em todas as escritas, lançamentos append-only |
 | P2 | **Falhas parciais não se propagam** | Comunicação assíncrona entre serviços de negócio; health checks degradam em vez de derrubar |
 | P3 | **Segurança por padrão** | Endpoints protegidos por política fallback; segredos fora do código; menor privilégio |
-| P4 | **Serviços autônomos** | Database-per-service; sem projeto compartilhado; deploy independente |
+| P4 | **Serviços autônomos** | Database-per-service; nenhum tipo de negócio nem contrato de evento compartilhado (só o chassi técnico, [ADR-0017](../adr/0017-chassi-tecnico-compartilhado.md)); APIs e workers em processos separados |
 | P5 | **Decisões registradas** | Toda decisão estrutural tem ADR |
 | P6 | **Automatizar a verificação** | Build sem warnings, testes, licenças, vulnerabilidades e carga no CI |
 | P7 | **Custo é requisito** | Estimativa versionada, orçamento e tags no IaC |
@@ -64,7 +64,7 @@ O banco digital possui um sistema interno legado que registra movimentações fi
 | RNF05 | Segurança | Sem credenciais em texto puro; tokens de curta duração; proteção ativa (rate limit/WAF); PII cifrada |
 | RNF06 | Observabilidade | Logs estruturados JSON, traces distribuídos (W3C), métricas de outbox/consumidor |
 | RNF07 | Manutenibilidade | Clean Architecture, cobertura de testes > 85% nas camadas de negócio |
-| RNF08 | Portabilidade | Executável localmente com um comando (`docker compose up`) |
+| RNF08 | Portabilidade | Executável localmente com um comando (`docker compose up` ou o AppHost do Aspire) |
 | RNF09 | Conformidade | LGPD (minimização, criptografia), residência de dados no Brasil |
 
 ## 1.7 Restrições e premissas
@@ -72,4 +72,4 @@ O banco digital possui um sistema interno legado que registra movimentações fi
 - Premissa: moeda única BRL; volume inicial de ~16 M lançamentos/mês; nuvem Azure (ecossistema Microsoft do cliente).
 
 ## 1.8 Visão da solução
-Ver [C4 Contexto](../c4/c4-contexto.md) e [C4 Containers](../c4/c4-containers.md). Em resumo: **Console Web → Front Door/WAF → API Gateway → {Identidade, Lançamentos, Consolidado}**, com Lançamentos publicando eventos via Outbox no RabbitMQ e o Consolidado projetando saldos de forma idempotente.
+Ver [C4 Contexto](../c4/c4-contexto.md) e [C4 Containers](../c4/c4-containers.md). Em resumo: **Console Web → Front Door/WAF → API Gateway → {Identidade, Lançamentos, Consolidado}**, com Lançamentos gravando eventos no Outbox, um worker publicando-os no RabbitMQ e outro worker projetando os saldos do Consolidado de forma idempotente. As APIs não falam com o broker.

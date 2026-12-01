@@ -1,7 +1,8 @@
-using CashFlow.Transactions.Application.Abstractions.Messaging;
+using CashFlow.BuildingBlocks.Application.Messaging;
+using CashFlow.BuildingBlocks.Domain;
+using CashFlow.Transactions.Application.Accounts.Services;
 using CashFlow.Transactions.Application.Contracts.Accounts;
-using CashFlow.Transactions.Domain.Helpers;
-using CashFlow.Transactions.Domain.Interfaces.Service;
+using CashFlow.Transactions.Domain.Accounts;
 
 namespace CashFlow.Transactions.Application.Accounts.Commands.OpenAccount;
 
@@ -16,14 +17,16 @@ public sealed class OpenAccountCommandHandler : ICommandHandler<OpenAccountComma
 
     public async Task<Result<AccountResponse>> HandleAsync(OpenAccountCommand command, CancellationToken cancellationToken)
     {
-        var result = await _service.OpenAsync(
-            command.HolderName,
-            command.HolderDocument,
-            command.OverdraftLimit,
-            cancellationToken);
+        var holderName = HolderName.Create(command.HolderName);
+        var document = Document.Create(command.HolderDocument);
+        var overdraftLimit = OverdraftLimit.Create(command.OverdraftLimit);
+        if (Result.FirstError(holderName, document, overdraftLimit) is { } error)
+        {
+            return error;
+        }
 
-        return result.IsFailure
-            ? result.Error!
-            : AccountResponse.From(result.Value.Account, result.Value.HolderDocument);
+        var result = await _service.OpenAsync(holderName.Value, document.Value, overdraftLimit.Value, cancellationToken);
+
+        return result.IsFailure ? result.Error! : AccountResponse.From(result.Value);
     }
 }

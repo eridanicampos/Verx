@@ -85,7 +85,18 @@ def main():
     total = sum(by_env.values())
     w(f"| **Total** | **{money(total)}** | **{brl(total * FX_BRL)}** | **{money(total * 12)}** | |")
     w("")
-    w("O orçamento (`azurerm_consumption_budget_resource_group`) é ~25% acima da estimativa e dispara alertas em 80% (real) e 100% (previsto).")
+    w("O orçamento (`azurerm_consumption_budget_resource_group`) dispara alertas em 80% (real) e 100% (previsto). Folga do orçamento sobre a estimativa:")
+    w("")
+    for env in ("prod", "dev"):
+        margin = (budgets[env] / by_env[env] - 1) * 100
+        if margin >= 0:
+            w(f"- **{env}:** +{num(margin, 1)}%.")
+        else:
+            w(f"- **{env}:** {num(margin, 1)}% — **a estimativa está acima do orçamento definido no Terraform** "
+              f"(faltam {money(by_env[env] - budgets[env])}/mês). Rever `monthly_budget_usd` do ambiente ou aplicar as otimizações mapeadas abaixo.")
+    w("")
+    w("Os dois workers de mensageria (outbox e consumidor, ADR-0021) entram na conta: em prod são 4 réplicas de 0,5 vCPU/1 GiB; "
+      "em dev são 2 réplicas sempre ligadas, porque o worker do outbox faz polling e o consumidor mantém no mínimo 1 réplica para declarar a fila que o KEDA observa.")
     w("")
 
     for env in ("prod", "dev"):
@@ -147,7 +158,7 @@ def main():
     w("- Tags obrigatórias em todos os recursos: `project`, `environment`, `cost-center`, `owner`, `managed-by` (showback/chargeback).")
     w("- Orçamento por resource group com alertas automáticos (`modules/platform`).")
     w("- Teto diário de ingestão no Log Analytics e amostragem no Application Insights.")
-    w("- Escala a zero das APIs em dev; escala por fila (KEDA) no Consolidado em vez de superdimensionar.")
+    w("- Escala a zero das APIs em dev (os workers mantêm 1 réplica cada); escala por fila (KEDA) no worker do Consolidado em vez de superdimensionar.")
     w("- Revisão mensal: comparar custo real × modelo (`cost-model.csv` versionado junto do código).")
     w("")
 

@@ -1,6 +1,4 @@
-using CashFlow.Consolidation.Domain.Errors;
-using CashFlow.Consolidation.Domain.Models;
-using CashFlow.Consolidation.Domain.Utils;
+using CashFlow.Consolidation.Domain.Balances;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

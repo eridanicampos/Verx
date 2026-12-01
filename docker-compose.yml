@@ -22,6 +22,12 @@ x-app-env: &app-env
   Auth__RequireHttpsMetadata: "false"
   OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT:-}
 
+# Workers não expõem API (sem JWT) e não migram o banco.
+x-worker-env: &worker-env
+  ASPNETCORE_ENVIRONMENT: Production
+  RabbitMq__HostName: rabbitmq
+  OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT:-}
+
 services:
   postgres:
     image: postgres:17.6-alpine
@@ -94,20 +100,35 @@ services:
     image: cashflow/transactions:local
     environment:
       <<: *app-env
-      RabbitMq__HostName: rabbitmq
     secrets:
       - { source: tx_connection_string, target: ConnectionStrings__Transactions }
-      - { source: tx_rabbitmq_password, target: RabbitMq__Password }
       - { source: tx_pii_key, target: Pii__EncryptionKeys__k1 }
       - { source: tx_pii_blind_index, target: Pii__BlindIndexKey }
     depends_on:
       postgres: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
       identity: { condition: service_healthy }
     healthcheck: *app-health
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 384M }
+
+  # Publica no RabbitMQ os eventos que a API gravou no outbox. Sobe depois da API, que aplica as migrations.
+  transactions-worker:
+    <<: *app-hardening
+    build: { context: ., dockerfile: docker/transactions-worker.Dockerfile }
+    image: cashflow/transactions-worker:local
+    environment:
+      <<: *worker-env
+    secrets:
+      - { source: txw_connection_string, target: ConnectionStrings__Transactions }
+      - { source: txw_rabbitmq_password, target: RabbitMq__Password }
+    depends_on:
+      transactions: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck: *app-health
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
 
   consolidation:
     <<: *app-hardening
@@ -115,18 +136,33 @@ services:
     image: cashflow/consolidation:local
     environment:
       <<: *app-env
-      RabbitMq__HostName: rabbitmq
     secrets:
       - { source: co_connection_string, target: ConnectionStrings__Consolidation }
-      - { source: co_rabbitmq_password, target: RabbitMq__Password }
     depends_on:
       postgres: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
       identity: { condition: service_healthy }
     healthcheck: *app-health
     deploy:
       resources:
         limits: { cpus: "1.0", memory: 384M }
+
+  # Consome os eventos de Lançamentos e projeta o consolidado. Sobe depois da API, que aplica as migrations.
+  consolidation-worker:
+    <<: *app-hardening
+    build: { context: ., dockerfile: docker/consolidation-worker.Dockerfile }
+    image: cashflow/consolidation-worker:local
+    environment:
+      <<: *worker-env
+    secrets:
+      - { source: cow_connection_string, target: ConnectionStrings__Consolidation }
+      - { source: cow_rabbitmq_password, target: RabbitMq__Password }
+    depends_on:
+      consolidation: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck: *app-health
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
 
   gateway:
     <<: *app-hardening
@@ -187,8 +223,10 @@ secrets:
   id_seed_operator:          { file: ./secrets/identity/Identity__SeedUsers__0__Password }
   id_seed_analyst:           { file: ./secrets/identity/Identity__SeedUsers__1__Password }
   tx_connection_string:      { file: ./secrets/transactions/ConnectionStrings__Transactions }
-  tx_rabbitmq_password:      { file: ./secrets/transactions/RabbitMq__Password }
+  txw_connection_string:     { file: ./secrets/transactions-worker/ConnectionStrings__Transactions }
+  txw_rabbitmq_password:     { file: ./secrets/transactions-worker/RabbitMq__Password }
   tx_pii_key:                { file: ./secrets/transactions/Pii__EncryptionKeys__k1 }
   tx_pii_blind_index:        { file: ./secrets/transactions/Pii__BlindIndexKey }
   co_connection_string:      { file: ./secrets/consolidation/ConnectionStrings__Consolidation }
-  co_rabbitmq_password:      { file: ./secrets/consolidation/RabbitMq__Password }
+  cow_connection_string:     { file: ./secrets/consolidation-worker/ConnectionStrings__Consolidation }
+  cow_rabbitmq_password:     { file: ./secrets/consolidation-worker/RabbitMq__Password }

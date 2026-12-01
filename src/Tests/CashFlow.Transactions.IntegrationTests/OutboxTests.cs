@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CashFlow.Transactions.Infrastructure.Context;
-using CashFlow.Transactions.Infrastructure.Outbox;
 using CashFlow.Transactions.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +10,8 @@ public sealed class OutboxTests : IAsyncLifetime
 {
     private readonly TestInfrastructure _infra;
     private readonly FakePublisher _publisher = new();
-    private TransactionsApiFactory _factory = null!;
+    private TransactionsApiFactory _api = null!;
+    private TransactionsWorkerFactory _worker = null!;
     private HttpClient _client = null!;
 
     public OutboxTests(TestInfrastructure infra)
@@ -21,13 +21,19 @@ public sealed class OutboxTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync(), _publisher);
-        _client = _factory.CreateClientWithToken(TestTokens.Operator());
+        var database = await _infra.CreateDatabaseAsync();
+        _api = new TransactionsApiFactory(database);
+        _client = _api.CreateClientWithToken(TestTokens.Operator());
+        _worker = new TransactionsWorkerFactory(database, _infra.RabbitMqUri, _publisher);
     }
 
-    public ValueTask DisposeAsync() => _factory.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _worker.DisposeAsync();
+        await _api.DisposeAsync();
+    }
 
-    private Task<int> ProcessAsync() => _factory.Services.GetRequiredService<OutboxProcessor>().ProcessBatchAsync(CancellationToken.None);
+    private Task<int> ProcessAsync() => _worker.Processor.ProcessBatchAsync(CancellationToken.None);
 
     [Fact]
     public async Task Pending_events_are_published_with_stable_message_id_and_marked_processed()
@@ -43,7 +49,7 @@ public sealed class OutboxTests : IAsyncLifetime
         evt.GetProperty("amount").GetDecimal().ShouldBe(42m);
         evt.GetProperty("eventId").GetGuid().ShouldBe(published.Single(m => m.Type == "transaction.registered.v1").MessageId);
 
-        await using var scope = _factory.Services.CreateAsyncScope();
+        await using var scope = _api.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TransactionsDbContext>();
         (await db.OutboxMessages.CountAsync(m => m.ProcessedAt == null)).ShouldBe(0);
     }
@@ -57,7 +63,7 @@ public sealed class OutboxTests : IAsyncLifetime
 
         await ProcessAsync();
 
-        await using (var scope = _factory.Services.CreateAsyncScope())
+        await using (var scope = _api.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<TransactionsDbContext>();
             var pending = await db.OutboxMessages.Where(m => m.ProcessedAt == null).ToListAsync();
@@ -71,7 +77,7 @@ public sealed class OutboxTests : IAsyncLifetime
         await ProcessAsync();
 
         _publisher.Published.Count(m => m.Payload.Contains(account.Id.ToString())).ShouldBe(2);
-        await using var verify = _factory.Services.CreateAsyncScope();
+        await using var verify = _api.Services.CreateAsyncScope();
         (await verify.ServiceProvider.GetRequiredService<TransactionsDbContext>().OutboxMessages.CountAsync(m => m.ProcessedAt == null)).ShouldBe(0);
     }
 

@@ -17,7 +17,7 @@ public sealed class AuthorizationTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync(), new FakePublisher());
+        _factory = new TransactionsApiFactory(await _infra.CreateDatabaseAsync());
         _account = await _factory.CreateClientWithToken(TestTokens.Operator()).OpenAccountAsync();
     }
 

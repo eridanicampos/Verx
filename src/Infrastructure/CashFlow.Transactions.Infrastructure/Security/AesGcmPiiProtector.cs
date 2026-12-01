@@ -1,9 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using CashFlow.Transactions.Application.Abstractions.Messaging;
-using CashFlow.Transactions.Application.Interfaces;
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Interfaces.Common;
+using CashFlow.Transactions.Application.Accounts.Services;
 using Microsoft.Extensions.Options;
 
 namespace CashFlow.Transactions.Infrastructure.Security;

@@ -27,6 +27,10 @@ variable "public_host_name" {
 }
 variable "min_replicas" { type = number }
 variable "max_replicas" { type = number }
+variable "outbox_worker_replicas" {
+  type    = number
+  default = 1
+}
 variable "zone_redundant" { type = bool }
 variable "postgres_sku" { type = string }
 variable "postgres_storage_mb" { type = number }

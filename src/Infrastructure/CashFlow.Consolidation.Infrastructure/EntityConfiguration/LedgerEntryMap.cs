@@ -1,6 +1,4 @@
-using CashFlow.Consolidation.Domain.Errors;
-using CashFlow.Consolidation.Domain.Models;
-using CashFlow.Consolidation.Domain.Utils;
+using CashFlow.Consolidation.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,6 +11,8 @@ internal sealed class LedgerEntryMap : IEntityTypeConfiguration<LedgerEntry>
         builder.ToTable("LedgerEntries");
         builder.HasKey(e => e.TransactionId);
         builder.Property(e => e.SignedAmount).HasPrecision(18, 2);
+        builder.Ignore(e => e.Credit);
+        builder.Ignore(e => e.Debit);
         builder.HasIndex(e => new { e.AccountId, e.BusinessDate, e.OccurredAt });
     }
 }

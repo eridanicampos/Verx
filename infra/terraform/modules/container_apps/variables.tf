@@ -28,3 +28,8 @@ variable "front_door_id" {
 }
 variable "public_origin" { type = string }
 variable "tags" { type = map(string) }
+variable "outbox_worker_replicas" {
+  description = "Réplicas fixas do worker do outbox (o relay usa SKIP LOCKED, então mais de uma é seguro)."
+  type        = number
+  default     = 1
+}

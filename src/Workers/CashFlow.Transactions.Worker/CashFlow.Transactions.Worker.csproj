@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Host do OutboxProcessor: publica no RabbitMQ os eventos gravados pela API. HTTP só para probes de saúde. -->
+  <PropertyGroup>
+    <UserSecretsId>cashflow-transactions-worker</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.ServiceDefaults\CashFlow.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\CashFlow.Transactions.Infrastructure\CashFlow.Transactions.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

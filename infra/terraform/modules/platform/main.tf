@@ -8,7 +8,7 @@ locals {
     cost-center = var.cost_center
     owner       = var.owner
   })
-  services = ["identity", "transactions", "consolidation", "gateway", "web", "rabbitmq", "dbbootstrap"]
+  services = ["identity", "transactions", "transactions-worker", "consolidation", "consolidation-worker", "gateway", "web", "rabbitmq", "dbbootstrap"]
 }
 
 resource "azurerm_resource_group" "this" {
@@ -110,6 +110,7 @@ module "container_apps" {
   image_tag                  = var.image_tag
   min_replicas               = var.min_replicas
   max_replicas               = var.max_replicas
+  outbox_worker_replicas     = var.outbox_worker_replicas
   zone_redundant             = var.zone_redundant
   front_door_id              = azurerm_cdn_frontdoor_profile.this.resource_guid
   public_origin              = "https://${var.public_host_name}"

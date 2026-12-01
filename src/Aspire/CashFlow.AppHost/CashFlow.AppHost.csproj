@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Orquestração local com .NET Aspire: sobe PostgreSQL, RabbitMQ, as APIs, os workers, o Gateway e o front,
+    com dashboard de logs, traces e métricas. Só para desenvolvimento; CI e demonstração usam docker-compose.yml.
+    Os serviços são registrados por caminho (AddDotnetProject), sem ProjectReference: o AppHost não depende deles
+    em tempo de compilação. Executar exige o bundle do Aspire CLI (dashboard e DCP); ver src/Aspire/README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <UserSecretsId>cashflow-apphost-6f0d7c1e-8a52-4a3b-9d55-2f1c7b0e4a91</UserSecretsId>
+    <!-- O Aspire 17 exige Microsoft.Extensions.* 10.0.15, acima das versões fixadas centralmente para os serviços;
+         com o pinning transitivo o restore falha com NU1109 (downgrade). O AppHost não é implantado e não referencia
+         os serviços, então a exceção fica restrita a este projeto. NuGetAudit e lock file continuam ligados. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" />
+  </ItemGroup>
+</Project>

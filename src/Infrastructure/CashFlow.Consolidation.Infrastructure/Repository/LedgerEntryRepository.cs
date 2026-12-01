@@ -1,5 +1,4 @@
-using CashFlow.Consolidation.Domain.Interfaces.Repository;
-using CashFlow.Consolidation.Domain.Models;
+using CashFlow.Consolidation.Domain.Ledger;
 using CashFlow.Consolidation.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 

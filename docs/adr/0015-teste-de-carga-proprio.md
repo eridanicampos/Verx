@@ -1,11 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-10-29
 ---
 
 # ADR-0015 — Teste de carga próprio em modelo aberto (CashFlow.LoadTest)
 
-- **Status:** Aceito
+- **Status:** Substituído por [ADR-0016](0016-teste-de-carga-com-k6.md) (2026-11-25): o teste de carga passou a usar k6 e o projeto `CashFlow.LoadTest` foi removido. O texto abaixo fica como registro histórico.
 - **Data:** 2026-10-29
 
 ## Contexto

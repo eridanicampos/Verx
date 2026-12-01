@@ -3,10 +3,6 @@ using System.Text.Json;
 
 namespace CashFlow.Transactions.IntegrationTests.Infrastructure;
 
-public sealed record AccountDto(Guid Id, string HolderName, string HolderDocumentMasked, decimal Balance, decimal OverdraftLimit, string Status);
-
-public sealed record TransactionDto(Guid Id, Guid AccountId, string Type, decimal Amount, string? Description, decimal BalanceAfter, DateTimeOffset OccurredAt);
-
 public static class ApiClientExtensions
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -39,15 +35,5 @@ public static class ApiClientExtensions
         }
 
         return client.SendAsync(request);
-    }
-}
-
-public static class OutboxQueries
-{
-    public static async Task<int> CountOutboxAsync(this CashFlow.Transactions.Infrastructure.Context.TransactionsDbContext db, Guid accountId, string type)
-    {
-        var payloads = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            db.OutboxMessages.Where(m => m.Type == type).Select(m => m.Payload));
-        return payloads.Count(p => p.Contains(accountId.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -1,10 +1,8 @@
-using CashFlow.Consolidation.Application.Abstractions.Messaging;
-using CashFlow.Consolidation.Domain.Interfaces.Common;
-using CashFlow.Consolidation.Domain.Interfaces.Repository;
+using CashFlow.BuildingBlocks.Infrastructure.Messaging;
+using CashFlow.Consolidation.Domain.Shared;
 using CashFlow.Consolidation.Infrastructure.Context;
 using CashFlow.Consolidation.Infrastructure.Health;
 using CashFlow.Consolidation.Infrastructure.Messaging;
-using CashFlow.Consolidation.Infrastructure.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +11,7 @@ namespace CashFlow.Consolidation.Infrastructure.Configurations;
 
 public static class DependencyInjectionConfig
 {
+    // Persistência e sua verificação de saúde: comum à API (leitura) e ao worker (projeção).
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Consolidation")
@@ -28,13 +27,20 @@ public static class DependencyInjectionConfig
 
         services.AddScoped<IUnitOfWork, UnitOfWork.UnitOfWork>();
 
-        services.AddOptions<RabbitMqOptions>().Bind(configuration.GetSection(RabbitMqOptions.SectionName));
-        services.AddSingleton<RabbitMqConnection>();
+        services.AddHealthChecks()
+            .AddDbContextCheck<ConsolidationDbContext>("postgres", tags: ["ready"]);
+
+        return services;
+    }
+
+    // Worker: consome os eventos de Lançamentos no RabbitMQ. Requer AddInfrastructure e AddProjections.
+    public static IServiceCollection AddEventConsumer(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddRabbitMqConnection<RabbitMqOptions>(configuration);
         services.AddSingleton<TransactionEventsConsumer>();
         services.AddHostedService(sp => sp.GetRequiredService<TransactionEventsConsumer>());
 
         services.AddHealthChecks()
-            .AddDbContextCheck<ConsolidationDbContext>("postgres", tags: ["ready"])
             .AddCheck<ConsumerHealthCheck>("consumer", tags: ["ready"]);
 
         return services;

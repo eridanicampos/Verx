@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Text;
+using CashFlow.BuildingBlocks.Infrastructure.Messaging;
 using CashFlow.Consolidation.Application.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -44,11 +45,6 @@ public sealed partial class TransactionEventsConsumer : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var o = _options.Value;
-        if (!o.ConsumerEnabled)
-        {
-            return;
-        }
-
         var delay = TimeSpan.FromSeconds(1);
         while (!stoppingToken.IsCancellationRequested)
         {

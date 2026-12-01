@@ -1,8 +1,9 @@
-using CashFlow.Consolidation.Domain.Interfaces.Common;
-using CashFlow.Consolidation.Domain.Interfaces.Repository;
+using CashFlow.Consolidation.Domain.Accounts;
+using CashFlow.Consolidation.Domain.Balances;
+using CashFlow.Consolidation.Domain.Ledger;
+using CashFlow.Consolidation.Domain.Shared;
 using CashFlow.Consolidation.Infrastructure.Context;
 using CashFlow.Consolidation.Infrastructure.Repository;
-using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Consolidation.Infrastructure.UnitOfWork;
 

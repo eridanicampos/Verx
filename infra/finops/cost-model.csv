@@ -2,8 +2,8 @@ environment,category,service,resource,sku,quantity,unit,unit_price_usd,optimizab
 prod,Borda,Azure Front Door,Perfil Premium (base),Premium_AzureFrontDoor,1,mês,330.00,no,Inclui WAF com regras gerenciadas (DRS 2.1 + Bot Manager)
 prod,Borda,Azure Front Door,Requisições,Premium,5200,10 mil req,0.0125,no,~20 rps médios (pico 70 rps) ≈ 52 M req/mês
 prod,Borda,Azure Front Door,Transferência de dados (saída),Zona América do Sul,110,GB,0.18,no,~2 KB por resposta
-prod,Computação,Container Apps,vCPU ativa (identity 2×0.5; transactions 2×1; consolidation 2×1; gateway 2×0.5; web 2×0.25; rabbitmq 1×1),Consumption,19710000,vCPU-s,0.0000336,yes,7.5 vCPU × 2.628 M s/mês (mínimo de réplicas sempre ativo); elegível a Savings Plan
-prod,Computação,Container Apps,Memória ativa,Consumption,39420000,GiB-s,0.0000042,yes,15 GiB × 2.628 M s/mês
+prod,Computação,Container Apps,vCPU ativa (identity 2×0.5; transactions 2×1; transactions-worker 2×0.5; consolidation 2×1; consolidation-worker 2×0.5; gateway 2×0.5; web 2×0.25; rabbitmq 1×1),Consumption,24966000,vCPU-s,0.0000336,yes,9.5 vCPU × 2.628 M s/mês (mínimo de réplicas sempre ativo; workers separados das APIs — ADR-0021); elegível a Savings Plan
+prod,Computação,Container Apps,Memória ativa,Consumption,49932000,GiB-s,0.0000042,yes,19 GiB × 2.628 M s/mês (inclui 4 GiB dos workers: 4 réplicas × 1 GiB)
 prod,Computação,Container Apps,Requisições HTTP,Consumption,50,milhão req,0.40,no,2 M/mês gratuitos já descontados
 prod,Computação,Container Apps,Franquia gratuita mensal (vCPU + memória),Consumption,1,mês,-7.56,no,180 mil vCPU-s + 360 mil GiB-s por assinatura
 prod,Dados,PostgreSQL Flexible Server,Computação GP 2 vCores (primário + standby HA zona redundante),GP_Standard_D2ds_v5,2,instância-mês,190.00,yes,Reserva de 1 ano reduz ~35%
@@ -19,7 +19,9 @@ dev,Borda,Azure Front Door,Perfil Premium (base),Premium_AzureFrontDoor,1,mês,3
 dev,Borda,Azure Front Door,Requisições + dados,Premium,1,mês,5.00,no,Baixo volume
 dev,Computação,Container Apps,vCPU ativa (APIs escalam a zero; ~8h × 22 dias),Consumption,2534400,vCPU-s,0.0000336,no,4 vCPU × 633.6 mil s
 dev,Computação,Container Apps,vCPU RabbitMQ (sempre ativo),Consumption,2628000,vCPU-s,0.0000336,yes,1 vCPU; otimização: desligar fora do horário comercial
+dev,Computação,Container Apps,vCPU workers (sempre ativos: transactions-worker 1×0.5; consolidation-worker 1×0.5),Consumption,2628000,vCPU-s,0.0000336,no,1 vCPU × 2.628 M s/mês; não escalam a zero: o outbox faz polling e o consumidor declara a fila (ADR-0021)
 dev,Computação,Container Apps,Memória ativa,Consumption,12321600,GiB-s,0.0000042,no,APIs 8 GiB × 633.6 mil s + RabbitMQ 2 GiB × 2.628 M s
+dev,Computação,Container Apps,Memória workers (sempre ativos),Consumption,5256000,GiB-s,0.0000042,no,2 réplicas × 1 GiB × 2.628 M s/mês
 dev,Computação,Container Apps,Franquia gratuita mensal,Consumption,1,mês,-7.56,no,
 dev,Dados,PostgreSQL Flexible Server,Computação burstable 1 vCore,B_Standard_B1ms,1,instância-mês,16.00,no,Sem HA
 dev,Dados,PostgreSQL Flexible Server,Armazenamento,32 GiB,32,GB-mês,0.17,no,

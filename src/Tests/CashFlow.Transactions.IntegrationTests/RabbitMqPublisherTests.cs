@@ -1,6 +1,6 @@
+using CashFlow.BuildingBlocks.Infrastructure.Messaging;
 using CashFlow.Transactions.Infrastructure.Messaging;
 using CashFlow.Transactions.IntegrationTests.Infrastructure;
-using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
 namespace CashFlow.Transactions.IntegrationTests;

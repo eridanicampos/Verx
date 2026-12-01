@@ -1,10 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
-using CashFlow.Transactions.Application.Abstractions.Messaging;
 using CashFlow.Transactions.Application.IntegrationEvents;
-using CashFlow.Transactions.Application.Interfaces;
-using CashFlow.Transactions.Domain.Exceptions;
-using CashFlow.Transactions.Domain.Interfaces.Common;
 using CashFlow.Transactions.Infrastructure.Context;
 
 namespace CashFlow.Transactions.Infrastructure.Outbox;
@@ -31,9 +27,4 @@ internal sealed class EfOutbox : IOutbox
             _clock.GetUtcNow(),
             Activity.Current?.Id));
     }
-}
-
-public static class IntegrationEventJson
-{
-    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 }

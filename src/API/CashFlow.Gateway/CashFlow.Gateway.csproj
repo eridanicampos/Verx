@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- API Gateway (BFF de borda): roteamento, rate limiting, CORS e cabeçalhos de segurança. -->
   <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.ServiceDefaults\CashFlow.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
   <ItemGroup>

@@ -1,6 +1,4 @@
-using CashFlow.Transactions.Domain.Enums;
-using CashFlow.Transactions.Domain.Interfaces.Repository;
-using CashFlow.Transactions.Domain.Models;
+using CashFlow.Transactions.Domain.Transactions;
 using CashFlow.Transactions.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +13,7 @@ internal sealed class TransactionRepository : ITransactionRepository
         _db = db;
     }
 
-    public Task<Transaction?> GetByIdempotencyKeyAsync(Guid accountId, string idempotencyKey, CancellationToken cancellationToken) =>
+    public Task<Transaction?> GetByIdempotencyKeyAsync(Guid accountId, IdempotencyKey idempotencyKey, CancellationToken cancellationToken) =>
         _db.Transactions.AsNoTracking()
             .FirstOrDefaultAsync(t => t.AccountId == accountId && t.IdempotencyKey == idempotencyKey, cancellationToken);
 
@@ -26,21 +24,37 @@ internal sealed class TransactionRepository : ITransactionRepository
         Guid accountId,
         DateTimeOffset? from,
         DateTimeOffset? to,
-        int limit,
+        TransactionCursor? after,
+        int take,
         CancellationToken cancellationToken)
     {
         var query = _db.Transactions.AsNoTracking().Where(t => t.AccountId == accountId);
         if (from is not null)
         {
-            query = query.Where(t => t.OccurredAt >= from);
+            var fromUtc = from.Value.ToUniversalTime();
+            query = query.Where(t => t.OccurredAt >= fromUtc);
         }
 
         if (to is not null)
         {
-            query = query.Where(t => t.OccurredAt <= to);
+            var toUtc = to.Value.ToUniversalTime();
+            query = query.Where(t => t.OccurredAt <= toUtc);
         }
 
-        return await query.OrderByDescending(t => t.OccurredAt).Take(limit).ToListAsync(cancellationToken);
+        // Keyset: continua estritamente depois do último item devolvido, na mesma ordem da consulta.
+        // O Id desempata lançamentos com o mesmo instante, o que impede repetir ou pular itens.
+        if (after is not null)
+        {
+            var occurredAt = after.Value.OccurredAt.ToUniversalTime();
+            var id = after.Value.Id;
+            query = query.Where(t => t.OccurredAt < occurredAt || (t.OccurredAt == occurredAt && t.Id < id));
+        }
+
+        return await query
+            .OrderByDescending(t => t.OccurredAt)
+            .ThenByDescending(t => t.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
     }
 
     public void Add(Transaction transaction) => _db.Transactions.Add(transaction);

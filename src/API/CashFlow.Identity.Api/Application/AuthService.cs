@@ -6,23 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Identity.Api.Application;
 
-public sealed record TokenPair(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
-
-public enum AuthFailure
-{
-    InvalidCredentials,
-    LockedOut,
-    InvalidRefreshToken,
-    RefreshTokenReused,
-}
-
-public sealed record AuthResult(TokenPair? Tokens, AuthFailure? Failure)
-{
-    public static AuthResult Ok(TokenPair tokens) => new(tokens, null);
-
-    public static AuthResult Fail(AuthFailure failure) => new(null, failure);
-}
-
 public sealed partial class AuthService
 {
     private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(null!, "dummy-password-for-timing");
@@ -50,10 +33,15 @@ public sealed partial class AuthService
         _logger = logger;
     }
 
-    public async Task<AuthResult> LoginAsync(string username, string password, string? ip, CancellationToken ct)
+    public async Task<AuthResult> LoginAsync(string? username, string? password, string? ip, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(username) || !PasswordPolicy.IsVerifiable(password))
+        {
+            return AuthResult.Fail(AuthFailure.InvalidRequest);
+        }
+
         var now = _clock.GetUtcNow();
-        var normalized = username.Trim().ToLowerInvariant();
+        var normalized = User.NormalizeUsername(username);
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == normalized, ct);
 
         if (user is null)
@@ -87,8 +75,13 @@ public sealed partial class AuthService
         return AuthResult.Ok(pair);
     }
 
-    public async Task<AuthResult> RefreshAsync(string refreshToken, string? ip, CancellationToken ct)
+    public async Task<AuthResult> RefreshAsync(string? refreshToken, string? ip, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return AuthResult.Fail(AuthFailure.RefreshTokenRequired);
+        }
+
         var now = _clock.GetUtcNow();
         var hash = TokenService.Hash(refreshToken);
         var stored = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
@@ -98,7 +91,7 @@ public sealed partial class AuthService
             return AuthResult.Fail(AuthFailure.InvalidRefreshToken);
         }
 
-        if (stored.RevokedAt is not null && stored.ReplacedById is not null)
+        if (stored.WasRotated)
         {
             await RevokeFamilyAsync(stored.FamilyId, now, "reuse-detected", ct);
             LogReuseDetected(_logger, stored.UserId, stored.FamilyId);
@@ -122,8 +115,13 @@ public sealed partial class AuthService
         return AuthResult.Ok(pair);
     }
 
-    public async Task RevokeAsync(string refreshToken, CancellationToken ct)
+    public async Task RevokeAsync(string? refreshToken, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return;
+        }
+
         var hash = TokenService.Hash(refreshToken);
         var stored = await _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (stored is not null)

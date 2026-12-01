@@ -1,33 +1,36 @@
+using CashFlow.ServiceDefaults.Configuration;
+using CashFlow.ServiceDefaults.Hosting;
+using CashFlow.ServiceDefaults.Http;
+using CashFlow.ServiceDefaults.Observability;
+using CashFlow.ServiceDefaults.Security;
 using CashFlow.Transactions.Api.Configuration;
+using CashFlow.Transactions.Api.Endpoints;
 using CashFlow.Transactions.Application.Configuration;
 using CashFlow.Transactions.Infrastructure.Configurations;
+using CashFlow.Transactions.Infrastructure.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// SecretsPath relativo (launchSettings) é resolvido a partir do content root do projeto
-var secretsPath = Path.GetFullPath(builder.Configuration["SecretsPath"] ?? "/run/secrets", builder.Environment.ContentRootPath);
-builder.Configuration.AddKeyPerFile(secretsPath, optional: true, reloadOnChange: false);
-
-builder.WebHost.ConfigureKestrel(k =>
-{
-    k.AddServerHeader = false;
-    k.Limits.MaxRequestBodySize = 64 * 1024;
-});
-
+builder.AddSecretsFromFiles();
+builder.ConfigureHardenedKestrel(maxRequestBodyBytes: 64 * 1024);
 builder.AddCashFlowObservability("cashflow-transactions");
 
 builder.Services
-    .AddApiConfig()
+    .AddApiDefaults(builder.Configuration)
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
-    .AddCashFlowAuthentication(builder.Configuration)
-    .AddCashFlowRateLimiting(builder.Configuration);
+    .AddCashFlowAuthentication(builder.Configuration, AuthorizationPolicies.Write, AuthorizationPolicies.Read)
+    .AddTransactionsRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseApiConfig();
+app.UseApiDefaults();
 
-await app.MigrateIfEnabledAsync();
+var v1 = app.MapGroup("/api/v1");
+v1.MapAccountsEndpoints();
+v1.MapTransactionsEndpoints();
+
+await app.MigrateIfEnabledAsync<TransactionsDbContext>();
 await app.RunAsync();
 
 public partial class Program;

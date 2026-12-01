@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Threading.RateLimiting;
+using CashFlow.ServiceDefaults.RateLimiting;
 
 namespace CashFlow.Gateway;
 
@@ -13,17 +13,11 @@ internal static class GatewayRateLimiting
         var burst = configuration.GetValue("RateLimiting:BurstPerIp", 200);
         var authPerMinute = configuration.GetValue("RateLimiting:AuthRequestsPerMinutePerIp", 20);
 
-        services.AddRateLimiter(options =>
+        return services.AddCashFlowRateLimiter(options =>
         {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, ct) =>
             {
-                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                {
-                    context.HttpContext.Response.Headers.RetryAfter =
-                        ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-                }
-
+                context.SetRetryAfterHeader();
                 context.HttpContext.Response.ContentType = "application/problem+json";
                 await context.HttpContext.Response.WriteAsync(
                     """{"title":"rate_limit.exceeded","status":429,"detail":"Muitas requisições. Tente novamente mais tarde."}""",
@@ -31,31 +25,10 @@ internal static class GatewayRateLimiting
             };
 
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
-                RateLimitPartition.GetTokenBucketLimiter(
-                    ClientKey(http),
-                    _ => new TokenBucketRateLimiterOptions
-                    {
-                        TokenLimit = burst,
-                        TokensPerPeriod = perIp,
-                        ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-                        QueueLimit = 0,
-                        AutoReplenishment = true,
-                    }));
+                RateLimitingExtensions.TokenBucketPerSecond(http.ClientIp(), perIp, burst));
 
             options.AddPolicy(AuthPolicy, http =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    ClientKey(http),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = authPerMinute,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueLimit = 0,
-                    }));
+                RateLimitingExtensions.FixedWindow(http.ClientIp(), authPerMinute, TimeSpan.FromMinutes(1)));
         });
-
-        return services;
     }
-
-    private static string ClientKey(HttpContext http) =>
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 }

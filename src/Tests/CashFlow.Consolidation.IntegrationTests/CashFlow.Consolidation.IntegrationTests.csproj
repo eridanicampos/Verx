@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\API\CashFlow.Consolidation.Api\CashFlow.Consolidation.Api.csproj" />
+    <ProjectReference Include="..\..\Workers\CashFlow.Consolidation.Worker\CashFlow.Consolidation.Worker.csproj" Aliases="worker" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

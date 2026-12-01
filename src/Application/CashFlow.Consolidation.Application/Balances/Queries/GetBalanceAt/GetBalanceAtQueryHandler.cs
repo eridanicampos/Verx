@@ -1,7 +1,7 @@
-using CashFlow.Consolidation.Application.Abstractions.Messaging;
+using CashFlow.BuildingBlocks.Application.Messaging;
+using CashFlow.BuildingBlocks.Domain;
+using CashFlow.Consolidation.Application.Balances.Services;
 using CashFlow.Consolidation.Application.Contracts.Balances;
-using CashFlow.Consolidation.Domain.Helpers;
-using CashFlow.Consolidation.Domain.Interfaces.Service;
 
 namespace CashFlow.Consolidation.Application.Balances.Queries.GetBalanceAt;
 

@@ -85,34 +85,36 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-
       - name: Gerar segredos efêmeros do job
         run: ./scripts/generate-secrets.sh
 
-      - name: Build das imagens (multi-stage)
+      - name: Build das imagens (multi-stage; APIs, workers, gateway e web)
         run: docker compose build
 
-      - name: Subir stack e aguardar healthchecks
+      - name: Subir stack (APIs e workers) e aguardar healthchecks
         run: docker compose up -d --wait --wait-timeout 240
 
-      - name: Teste de carga — consolidado 50 rps (máx. 5% de perda) + escrita concorrente
-        run: >
-          dotnet run -c Release --project src/Tests/CashFlow.LoadTest --
-          --base-url http://localhost:8000
-          --password-file secrets/identity/Identity__SeedUsers__0__Password
-          --scenario mixed --rps 50 --write-rps 20 --duration 60
-          --max-error-rate 0.05 --p95-ms 500 --output loadtest-results
+      # k6 pela imagem oficial (versão fixada em tests/load/run.sh): o mesmo comando roda no CI e na máquina do
+      # desenvolvedor, sem instalar nada no runner. A senha entra por arquivo montado, nunca pela linha de comando.
+      - name: Teste de carga (k6) — consolidado 50 rps (máx. 5% de perda) + escrita concorrente
+        env:
+          READ_RPS: "50"
+          WRITE_RPS: "20"
+          DURATION: "60"
+          MAX_ERROR_RATE: "0.05"
+          P95_MS: "500"
+        run: bash tests/load/run.sh mixed
 
-      - name: Resiliência — broker fora do ar não bloqueia lançamentos
+      - name: Resiliência (k6) — broker fora do ar não bloqueia lançamentos
+        env:
+          WRITE_RPS: "10"
+          DURATION: "15"
+          WARMUP: "0"
+          ACCOUNTS: "5"
+          CONVERGENCE_TIMEOUT: "90"
         run: |
           docker compose stop rabbitmq
-          dotnet run -c Release --project src/Tests/CashFlow.LoadTest -- \
-            --base-url http://localhost:8000 \
-            --password-file secrets/identity/Identity__SeedUsers__0__Password \
-            --scenario transactions --write-rps 10 --duration 15 --accounts 5 --output loadtest-results &
+          bash tests/load/run.sh transactions &
           LOAD=$!
           sleep 25
           docker compose start rabbitmq
@@ -153,6 +155,26 @@ jobs:
         with:
           skip-setup-trivy: true
           image-ref: cashflow/transactions:local
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+
+      - name: Scan de vulnerabilidades — worker de Lançamentos (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          skip-setup-trivy: true
+          image-ref: cashflow/transactions-worker:local
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+
+      - name: Scan de vulnerabilidades — worker do Consolidado (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          skip-setup-trivy: true
+          image-ref: cashflow/consolidation-worker:local
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "0"

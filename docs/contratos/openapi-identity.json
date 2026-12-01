@@ -13,9 +13,9 @@
         "/auth/token": {
             "post": {
                 "tags": [
-                    "Autentica\u00e7\u00e3o"
+                    "Autenticação"
                 ],
-                "summary": "Autentica com usu\u00e1rio e senha e emite access token (JWT RS256) + refresh token",
+                "summary": "Autentica com usuário e senha e emite access token (JWT RS256) + refresh token",
                 "operationId": "IssueToken",
                 "requestBody": {
                     "content": {
@@ -37,9 +37,9 @@
         "/auth/refresh": {
             "post": {
                 "tags": [
-                    "Autentica\u00e7\u00e3o"
+                    "Autenticação"
                 ],
-                "summary": "Rotaciona o refresh token. Reuso de token antigo revoga toda a sess\u00e3o.",
+                "summary": "Rotaciona o refresh token. Reuso de token antigo revoga toda a sessão.",
                 "operationId": "RefreshToken",
                 "requestBody": {
                     "content": {
@@ -61,7 +61,7 @@
         "/auth/revoke": {
             "post": {
                 "tags": [
-                    "Autentica\u00e7\u00e3o"
+                    "Autenticação"
                 ],
                 "summary": "Logout: revoga a cadeia de refresh tokens",
                 "operationId": "RevokeToken",
@@ -111,10 +111,16 @@
                 "type": "object",
                 "properties": {
                     "username": {
-                        "type": "string"
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     },
                     "password": {
-                        "type": "string"
+                        "type": [
+                            "null",
+                            "string"
+                        ]
                     },
                     "useCookie": {
                         "type": "boolean",
@@ -126,7 +132,7 @@
     },
     "tags": [
         {
-            "name": "Autentica\u00e7\u00e3o"
+            "name": "Autenticação"
         }
     ]
 }

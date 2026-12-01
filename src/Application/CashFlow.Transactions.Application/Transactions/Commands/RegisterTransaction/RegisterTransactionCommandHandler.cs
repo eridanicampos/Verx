@@ -1,7 +1,8 @@
-using CashFlow.Transactions.Application.Abstractions.Messaging;
+using CashFlow.BuildingBlocks.Application.Messaging;
+using CashFlow.BuildingBlocks.Domain;
 using CashFlow.Transactions.Application.Contracts.Transactions;
-using CashFlow.Transactions.Domain.Helpers;
-using CashFlow.Transactions.Domain.Interfaces.Service;
+using CashFlow.Transactions.Application.Transactions.Services;
+using CashFlow.Transactions.Domain.Transactions;
 
 namespace CashFlow.Transactions.Application.Transactions.Commands.RegisterTransaction;
 
@@ -18,13 +19,21 @@ public sealed class RegisterTransactionCommandHandler : ICommandHandler<Register
         RegisterTransactionCommand command,
         CancellationToken cancellationToken)
     {
+        var type = TransactionTypes.Parse(command.Type);
+        var amount = TransactionAmount.Create(command.Amount);
+        var description = TransactionDescription.Create(command.Description);
+        var idempotencyKey = IdempotencyKey.Create(command.IdempotencyKey);
+        if (Result.FirstError(type, amount, description, idempotencyKey) is { } error)
+        {
+            return error;
+        }
+
         var result = await _service.RegisterAsync(
             command.AccountId,
-            command.Type,
-            command.Amount,
-            command.Description,
-            command.IdempotencyKey,
-            command.Fingerprint(),
+            type.Value,
+            amount.Value,
+            description.Value,
+            idempotencyKey.Value,
             cancellationToken);
 
         return result.IsFailure

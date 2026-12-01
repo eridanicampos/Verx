@@ -6,6 +6,8 @@ updates:
     groups:
       microsoft:
         patterns: ["Microsoft.*", "System.*"]
+      aspire:
+        patterns: ["Aspire.*"]
       opentelemetry:
         patterns: ["OpenTelemetry*", "Npgsql*"]
       testing:

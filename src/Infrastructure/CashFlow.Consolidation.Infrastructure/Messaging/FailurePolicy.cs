@@ -2,12 +2,6 @@ using CashFlow.Consolidation.Application.Messages;
 
 namespace CashFlow.Consolidation.Infrastructure.Messaging;
 
-public enum FailureAction
-{
-    Retry,
-    DeadLetter,
-}
-
 public static class FailurePolicy
 {
     public const string RetryCountHeader = "x-retry-count";

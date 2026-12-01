@@ -1,6 +1,4 @@
-using CashFlow.Transactions.Domain.Enums;
-using CashFlow.Transactions.Domain.Interfaces.Repository;
-using CashFlow.Transactions.Domain.Models;
+using CashFlow.Transactions.Domain.Transactions;
 
 namespace CashFlow.Transactions.Application.Contracts.Transactions;
 
@@ -16,11 +14,9 @@ public sealed record TransactionResponse(
     public static TransactionResponse From(Transaction t) => new(
         t.Id,
         t.AccountId,
-        t.Type.ToString().ToLowerInvariant(),
-        t.Amount,
-        t.Description,
-        t.BalanceAfter,
+        t.Type.ToCode(),
+        t.Amount.Amount,
+        t.Description?.Value,
+        t.BalanceAfter.Amount,
         t.OccurredAt);
 }
-
-public sealed record RegisterTransactionResponse(TransactionResponse Transaction, bool Replayed);

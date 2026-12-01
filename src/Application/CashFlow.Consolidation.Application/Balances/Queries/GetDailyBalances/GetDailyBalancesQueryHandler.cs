@@ -1,11 +1,13 @@
-using CashFlow.Consolidation.Application.Abstractions.Messaging;
+using CashFlow.BuildingBlocks.Application.Messaging;
+using CashFlow.BuildingBlocks.Application.Pagination;
+using CashFlow.BuildingBlocks.Domain;
+using CashFlow.Consolidation.Application.Balances.Services;
 using CashFlow.Consolidation.Application.Contracts.Balances;
-using CashFlow.Consolidation.Domain.Helpers;
-using CashFlow.Consolidation.Domain.Interfaces.Service;
+using CashFlow.Consolidation.Domain.Balances;
 
 namespace CashFlow.Consolidation.Application.Balances.Queries.GetDailyBalances;
 
-public sealed class GetDailyBalancesQueryHandler : IQueryHandler<GetDailyBalancesQuery, IReadOnlyList<DailyBalanceResponse>>
+public sealed class GetDailyBalancesQueryHandler : IQueryHandler<GetDailyBalancesQuery, PagedResult<DailyBalanceResponse>>
 {
     private readonly IBalanceService _service;
 
@@ -14,18 +16,23 @@ public sealed class GetDailyBalancesQueryHandler : IQueryHandler<GetDailyBalance
         _service = service;
     }
 
-    public async Task<Result<IReadOnlyList<DailyBalanceResponse>>> HandleAsync(
+    public async Task<Result<PagedResult<DailyBalanceResponse>>> HandleAsync(
         GetDailyBalancesQuery query,
         CancellationToken cancellationToken)
     {
-        var result = await _service.GetDailyBalancesAsync(query.AccountId, query.From, query.To, cancellationToken);
-        if (result.IsFailure)
+        var range = DateRange.Create(query.From, query.To);
+        var page = PageRequest.Create(
+            query.PageSize,
+            query.Cursor,
+            GetDailyBalancesQuery.DefaultPageSize,
+            GetDailyBalancesQuery.MaxPageSize);
+        if (Result.FirstError(range, page) is { } error)
         {
-            return result.Error!;
+            return error;
         }
 
-        return result.Value
-            .Select(s => new DailyBalanceResponse(s.Day.Date, s.Day.TotalCredits, s.Day.TotalDebits, s.Day.Net, s.ClosingBalance, s.Day.EntryCount))
-            .ToList();
+        var result = await _service.GetDailyBalancesAsync(query.AccountId, range.Value, page.Value, cancellationToken);
+
+        return result.IsFailure ? result.Error! : result.Value.Map(DailyBalanceResponse.From);
     }
 }

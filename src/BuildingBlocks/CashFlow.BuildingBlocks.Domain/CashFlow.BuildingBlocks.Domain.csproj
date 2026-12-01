@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Blocos de construção de domínio compartilhados (somente código técnico). Sem dependências externas. -->
+</Project>

@@ -1,33 +1,34 @@
 using CashFlow.Consolidation.Api.Configuration;
+using CashFlow.Consolidation.Api.Endpoints;
 using CashFlow.Consolidation.Application.Configuration;
 using CashFlow.Consolidation.Infrastructure.Configurations;
+using CashFlow.Consolidation.Infrastructure.Context;
+using CashFlow.ServiceDefaults.Configuration;
+using CashFlow.ServiceDefaults.Hosting;
+using CashFlow.ServiceDefaults.Http;
+using CashFlow.ServiceDefaults.Observability;
+using CashFlow.ServiceDefaults.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// SecretsPath relativo (launchSettings) é resolvido a partir do content root do projeto
-var secretsPath = Path.GetFullPath(builder.Configuration["SecretsPath"] ?? "/run/secrets", builder.Environment.ContentRootPath);
-builder.Configuration.AddKeyPerFile(secretsPath, optional: true, reloadOnChange: false);
-
-builder.WebHost.ConfigureKestrel(k =>
-{
-    k.AddServerHeader = false;
-    k.Limits.MaxRequestBodySize = 16 * 1024;
-});
-
+builder.AddSecretsFromFiles();
+builder.ConfigureHardenedKestrel(maxRequestBodyBytes: 16 * 1024);
 builder.AddCashFlowObservability("cashflow-consolidation");
 
 builder.Services
-    .AddApiConfig()
+    .AddApiDefaults(builder.Configuration)
     .AddApplication()
     .AddInfrastructure(builder.Configuration)
-    .AddCashFlowAuthentication(builder.Configuration)
-    .AddCashFlowRateLimiting(builder.Configuration);
+    .AddCashFlowAuthentication(builder.Configuration, AuthorizationPolicies.Read)
+    .AddConsolidationRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseApiConfig();
+app.UseApiDefaults();
 
-await app.MigrateIfEnabledAsync();
+app.MapGroup("/api/v1").MapBalancesEndpoints();
+
+await app.MigrateIfEnabledAsync<ConsolidationDbContext>();
 await app.RunAsync();
 
 public partial class Program;
